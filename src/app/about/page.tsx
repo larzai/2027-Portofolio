@@ -1,0 +1,87 @@
+"use client";
+
+import styles from "./page.module.css";
+import Link from "next/link";
+import { useTransition } from "@/components/Transition";
+
+const backWaves = [
+  { id: "back-1", name: "back", color: "#BFD7DC", y: 185, amplitude: 2, duration: "32s" },
+  { id: "back-2", name: "back", color: "#97BAC3", y: 215, amplitude: 3, duration: "26s" },
+  { id: "back-3", name: "back", color: "#74A0AA", y: 250, amplitude: 5, duration: "22s" },
+];
+
+const frontWaves = [
+  { id: "front-1", name: "front", color: "#517E8A", y: 280, amplitude: 6, duration: "16s" },
+];
+
+function WaveLayer({ wave, flipVertical = false, staticY }) {
+  const y = staticY !== undefined ? staticY : wave.y;
+  const endY = flipVertical ? 0 : 320;
+  const amp = flipVertical ? -wave.amplitude : wave.amplitude;
+
+  return (
+    <div className={`${styles.wave} ${styles[wave.name]}`}>
+      <div
+        className={styles.waveTrack}
+        style={{ animationDuration: wave.duration }}
+      >
+        {[0, 1, 2].map((item) => (
+          <svg
+            key={item}
+            viewBox="0 0 900 320"
+            preserveAspectRatio="none"
+          >
+            <path
+              fill={wave.color}
+              d={`M0 ${y} C75 ${y - amp}, 150 ${y - amp}, 225 ${y} S375 ${y + amp}, 450 ${y} S600 ${y - amp}, 675 ${y} S825 ${y + amp}, 900 ${y} V${endY} H0 Z`}
+            />
+          </svg>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function Home() {
+  const { go } = useTransition();
+
+  return (
+    <div className={styles.page}>
+      <main className={styles.main}>
+        <section className={styles.zeroSection}>
+          <div className={styles.ocean}>
+            <div className={styles.sun}></div>
+            <WaveLayer wave={backWaves[0]} />
+            <h1 className={styles.rifaldo}>HELLO I'M</h1>
+            <WaveLayer wave={backWaves[1]} />
+            <h1 className={styles.saputra}>RIFALDO SAPUTRA</h1>
+            <WaveLayer wave={backWaves[2]} />
+
+            <div className={styles.boat}>
+              <img src="/boat.svg" alt="Boat" />
+            </div>
+
+            {frontWaves.map((wave) => (
+              <WaveLayer key={wave.id} wave={wave} />
+            ))}
+          </div>
+          <p onClick={() => go("/")}>Scroll Down</p>
+        </section>
+
+        <div className={styles.waveTransition}>
+            <svg viewBox="0 0 900 320" preserveAspectRatio="none">
+              <path
+                fill="#517E8A"
+                d="M0 60 C75 66, 150 66, 225 60 S375 54, 450 60 S600 66, 675 60 S825 54, 900 60 V0 H0 Z"
+              />
+            </svg>
+        </div>
+
+        <section className={styles.aboutSection}>
+          <h2>Learn More About Me</h2>
+          <h1>About Me</h1>
+        </section>
+      </main>
+    </div>
+  );
+}

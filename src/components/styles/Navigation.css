@@ -1,0 +1,409 @@
+div,
+nav {
+  margin: 0;
+}
+
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  padding: 50px 10px 10px;
+  z-index: 999;
+  pointer-events: none;
+  box-sizing: border-box;
+
+  display: flex;
+  justify-content: center;
+}
+
+.navMobile {
+  display: none;
+}
+
+.navDefault,
+.navDex {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  height: 100%;
+}
+
+.navDefault {
+  z-index: 1;
+  pointer-events: auto;
+
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+  align-items: center;
+
+  width: 100vw;
+  margin-top: 10px;
+  overflow: hidden;
+  transition: all 1.5s var(--ease-liquid-smooth);
+}
+
+.navDefault button {
+  flex: 1;
+  border: none;
+  background: none;
+  outline: none;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+
+  color: var(--primary-dark);
+  font-size: var(--font-2xl);
+  font-family: var(--font-amoria);
+  font-weight: 500;
+}
+
+.navDex {
+  position: relative;
+  margin-top: -25px;
+  z-index: 2;
+  pointer-events: none;
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.navDex .container {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  align-content: center;
+  justify-content: space-between;
+
+  min-width: 0;
+  width: 0;
+  height: 40px;
+  overflow: hidden;
+  pointer-events: auto;
+
+  background-color: var(--light);
+  border-radius: 9999px;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.12), 0 2px 6px -1px rgba(0, 0, 0, 0.06);
+  transition: all 1s var(--ease-liquid-soft);
+}
+
+.navDex .container button {
+  position: relative;
+  z-index: 4;
+  flex: 1;
+  height: 100%;
+  border: none;
+  background: none;
+  outline: none;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+
+  color: var(--dark);
+  font-size: var(--font-md);
+  font-family: var(--font-amoria);
+  font-weight: 500;
+}
+
+.navDex .container .navDexItemBtn:hover .rollSlot,
+.navDex .container .navDexItemBtn:focus-visible .rollSlot {
+  transform: translate3d(0, -50%, 0);
+}
+
+.navDex .icon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(1.3);
+  z-index: 3;
+  pointer-events: none;
+
+  background-color: var(--light);
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  box-sizing: border-box;
+
+  border-radius: 50%;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.12), 0 2px 6px -1px rgba(0, 0, 0, 0.06);
+  transition: all 1s var(--ease-liquid-pop);
+}
+
+.navDex .icon img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Efek huruf bergulir bergantian per karakter secara halus */
+.rollText {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.2;
+}
+
+.rollChar {
+  display: inline-block;
+  height: 1.2em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.rollSlot {
+  display: flex;
+  flex-direction: column;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.52s cubic-bezier(0.25, 0.85, 0.25, 1);
+  will-change: transform;
+}
+
+.rollGlyph {
+  display: block;
+  height: 1.2em;
+  line-height: 1.2em;
+}
+
+/* Mobile Navigation */
+@media (max-width: 768px) {
+  .nav {
+    padding: 0;
+  }
+
+  .navDefault,
+  .navDex {
+    display: none;
+  }
+
+  .navMobile {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    pointer-events: none;
+  }
+
+  /* Tombol blur & drag-drop */
+  .navMobileButton {
+    position: fixed;
+    top: 16px;
+    left: calc(100vw - 62px);
+    z-index: 1020;
+    pointer-events: auto;
+    touch-action: none;
+    user-select: none;
+
+    width: 46px;
+    height: 46px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: var(--dark);
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: grab;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.22s ease,
+      background-color 0.22s ease;
+  }
+
+  .navMobileButton:hover {
+    background: rgba(255, 255, 255, 0.82);
+  }
+
+  .navMobileButton.is-dragging {
+    cursor: grabbing;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 18px 38px rgba(0, 0, 0, 0.24);
+    transition: box-shadow 0.2s ease, background-color 0.2s ease;
+  }
+
+  /* Layer kotak solid di belakang yang naik dari bawah ke atas */
+  .navMobileLayers {
+    position: fixed;
+    inset: 0;
+    z-index: 1005;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .navLayerBox {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 100dvh;
+    transform: translateY(105%);
+    transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .navLayerBox--1 {
+    background-color: #BFD7DC;
+    transition-delay: 0.04s;
+  }
+
+  .navLayerBox--2 {
+    background-color: #97BAC3;
+    transition-delay: 0.12s;
+  }
+
+  .navLayerBox--3 {
+    background-color: #517E8A;
+    transition-delay: 0.2s;
+  }
+
+  .navMobileLayers.open .navLayerBox {
+    transform: translateY(0);
+  }
+
+  .navMobileLayers:not(.open) .navLayerBox--1 {
+    transition-delay: 0.16s;
+  }
+
+  .navMobileLayers:not(.open) .navLayerBox--2 {
+    transition-delay: 0.08s;
+  }
+
+  .navMobileLayers:not(.open) .navLayerBox--3 {
+    transition-delay: 0s;
+  }
+
+  /* Sidebar solid paling depan */
+  .navMobileSidebar {
+    position: fixed;
+    inset: 0;
+    z-index: 1010;
+    width: 100vw;
+    height: 100dvh;
+    padding: 28px 24px 36px;
+    box-sizing: border-box;
+    background-color: var(--light);
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+
+    transform: translateY(100%);
+    pointer-events: none;
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: 0.24s;
+    will-change: transform;
+  }
+
+  .navMobileSidebar.open {
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .navMobileSidebar:not(.open) {
+    transition-delay: 0s;
+  }
+
+  .navMobileHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 18px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  }
+
+  .navMobileBrand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-amoria);
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--dark);
+  }
+
+  .navMobileBrand img {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .navMobileLinks {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex: 1;
+    gap: 12px;
+  }
+
+  .navMobileItemBtn {
+    width: 100%;
+    padding: 16px 18px;
+    border: none;
+    border-radius: 14px;
+    background-color: transparent;
+    text-align: left;
+    font-family: var(--font-amoria);
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: var(--dark);
+    cursor: pointer;
+
+    transform: translateY(14px);
+    opacity: 0;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.35s ease,
+      background-color 0.25s ease,
+      color 0.25s ease;
+  }
+
+  .navMobileSidebar.open .navMobileItemBtn {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  .navMobileSidebar.open .navMobileItemBtn:nth-child(1) {
+    transition-delay: 0.32s;
+  }
+
+  .navMobileSidebar.open .navMobileItemBtn:nth-child(2) {
+    transition-delay: 0.38s;
+  }
+
+  .navMobileSidebar.open .navMobileItemBtn:nth-child(3) {
+    transition-delay: 0.44s;
+  }
+
+  .navMobileSidebar.open .navMobileItemBtn:nth-child(4) {
+    transition-delay: 0.5s;
+  }
+
+  .navMobileItemBtn:hover,
+  .navMobileItemBtn:focus-visible {
+    background-color: rgba(81, 126, 138, 0.12);
+    color: var(--primary-dark);
+  }
+
+  .navMobileItemBtn:hover .rollSlot,
+  .navMobileItemBtn:focus-visible .rollSlot,
+  .navMobileItemBtn:active .rollSlot {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navMobileButton,
+  .navLayerBox,
+  .navMobileSidebar,
+  .navMobileItemBtn,
+  .rollSlot {
+    transition: none !important;
+  }
+}

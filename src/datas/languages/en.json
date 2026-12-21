@@ -1,0 +1,16 @@
+{
+  "navigation":{
+    "home": "HOME",
+    "about": "ABOUT",
+    "works": "WORKS",
+    "contact": "CONTACT"
+  },
+
+  "home": {
+    "hero": {
+      "greeting": "HELLO I'M",
+      "name": "RIFALDO SAPUTRA",
+      "scrolldown": "Scroll Down"
+    }
+  }
+}
