@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import styles from "./page.module.css";
 
 import { useTransition } from "@/components/Transition";
 import { useLang } from "@/contexts/Language";
 
 import InfiniteSpiral from "@/components/InfiniteSpiral";
+import lyp from "@rifaldosaputra/lycaxia-popup";
 
 interface ImageFeatured {
   Image: string;
@@ -73,7 +74,16 @@ export default function Home() {
 
   const [images, setImages] = useState<ImageFeatured[]>([]);
 
+  const logged = useRef(false);
+
   useEffect(() => {
+    if (!logged.current) {
+      logged.current = true;
+      lyp.info({
+        Mess: "Website ini sedang dalam proses pembuatan dengan status 40%"
+      });
+    }
+
     fetch("https://cdn.rifaldo.my.id/gallery/best.json")
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
