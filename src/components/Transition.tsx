@@ -2,23 +2,40 @@
 
 import { motion, AnimatePresence } from "framer-motion"
 import { usePathname, useRouter } from "next/navigation"
-import { createContext, useContext, useState, useEffect, useRef } from "react"
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react"
 
-const TransitionContext = createContext()
+interface TransitionContextValue {
+  go: (href: string) => void
+}
+
+const TransitionContext = createContext<TransitionContextValue>({
+  go: () => {},
+})
 
 export function useTransition() {
   return useContext(TransitionContext)
 }
 
-export default function PageTransition({ children }) {
+interface PageTransitionProps {
+  children: ReactNode
+}
+
+export default function PageTransition({ children }: PageTransitionProps) {
   const pathname = usePathname()
   const router = useRouter()
 
-  const [run, setRun] = useState(false)
-  const [target, setTarget] = useState(null)
-  const lock = useRef(false)
+  const [run, setRun] = useState<boolean>(false)
+  const [target, setTarget] = useState<string | null>(null)
+  const lock = useRef<boolean>(false)
 
-  const go = (href) => {
+  const go = (href: string) => {
     if (href === pathname || lock.current) return
     lock.current = true
     setTarget(href)
@@ -27,7 +44,7 @@ export default function PageTransition({ children }) {
 
   useEffect(() => {
     if (run && target) router.push(target)
-  }, [target])
+  }, [run, target, router])
 
   useEffect(() => {
     if (!run) return
@@ -38,14 +55,14 @@ export default function PageTransition({ children }) {
         setTarget(null)
         lock.current = false
       }, 1400)
-      
+
       return () => clearTimeout(t)
     }
-  }, [pathname])
+  }, [pathname, run, target])
 
-  const ease = [0.22, 1, 0.36, 1]
-  
-  let pagesName
+  const ease: [number, number, number, number] = [0.22, 1, 0.36, 1]
+
+  let pagesName: string
   if (target === "/") {
     pagesName = "Home"
   } else if (target === "/about") {
@@ -72,30 +89,30 @@ export default function PageTransition({ children }) {
               transition={{
                 delay: 0,
                 duration: 1,
-                ease: [0.22, 1, 0.36, 1]
+                ease: [0.22, 1, 0.36, 1],
               }}
               style={{
                 position: "absolute",
                 inset: 0,
-                background: "white"
+                background: "white",
               }}
             />
             {/* 2. BLACK BOX (launch) */}
             <motion.div
               initial={{
                 y: "100%",
-                borderRadius: "50%"
+                borderRadius: "50%",
               }}
               animate={{
                 y: "0%",
-                borderRadius: "0%"
+                borderRadius: "0%",
               }}
               exit={{
-                y: "-100%"
+                y: "-100%",
               }}
               transition={{
                 duration: 0.7,
-                ease
+                ease,
               }}
               style={{
                 position: "absolute",
@@ -106,7 +123,7 @@ export default function PageTransition({ children }) {
                 justifyContent: "center",
                 color: "white",
                 fontSize: "14px",
-                letterSpacing: "8px"
+                letterSpacing: "8px",
               }}
             >
               Launch to {pagesName}
@@ -118,12 +135,12 @@ export default function PageTransition({ children }) {
               transition={{
                 delay: 0.75,
                 duration: 0.6,
-                ease
+                ease,
               }}
               style={{
                 position: "absolute",
                 inset: 0,
-                background: "white"
+                background: "white",
               }}
             />
           </div>

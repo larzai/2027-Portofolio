@@ -4,17 +4,32 @@ import styles from "./page.module.css";
 import Link from "next/link";
 import { useTransition } from "@/components/Transition";
 
-const backWaves = [
+interface WaveConfig {
+  id: string;
+  name: string;
+  color: string;
+  y: number;
+  amplitude: number;
+  duration: string;
+}
+
+interface WaveLayerProps {
+  wave: WaveConfig;
+  flipVertical?: boolean;
+  staticY?: number;
+}
+
+const backWaves: WaveConfig[] = [
   { id: "back-1", name: "back", color: "#BFD7DC", y: 185, amplitude: 2, duration: "32s" },
   { id: "back-2", name: "back", color: "#97BAC3", y: 215, amplitude: 3, duration: "26s" },
   { id: "back-3", name: "back", color: "#74A0AA", y: 250, amplitude: 5, duration: "22s" },
 ];
 
-const frontWaves = [
+const frontWaves: WaveConfig[] = [
   { id: "front-1", name: "front", color: "#517E8A", y: 280, amplitude: 6, duration: "16s" },
 ];
 
-function WaveLayer({ wave, flipVertical = false, staticY }) {
+function WaveLayer({ wave, flipVertical = false, staticY }: WaveLayerProps) {
   const y = staticY !== undefined ? staticY : wave.y;
   const endY = flipVertical ? 0 : 320;
   const amp = flipVertical ? -wave.amplitude : wave.amplitude;

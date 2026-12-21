@@ -1,11 +1,62 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties, type PointerEvent } from 'react';
 import './styles/InfiniteSpiral.css';
 
-const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
-const modulo = (value, divisor) => ((value % divisor) + divisor) % divisor;
-const smoothstep = (min, max, value) => {
+export interface SpiralObjectItem {
+  id?: string | number;
+  src?: string;
+  Image?: string;
+  alt?: string;
+  Alt?: string;
+  Date?: string;
+  label?: string;
+  href?: string;
+  target?: string;
+}
+
+export type SpiralItemInput = string | SpiralObjectItem;
+
+export interface NormalizedSpiralItem {
+  id?: string | number;
+  src: string;
+  alt: string;
+  label?: string;
+  href?: string;
+  target?: string;
+}
+
+export type SpiralDirection = 'up' | 'down';
+export type SpiralAnimationMode = 'auto' | 'scroll' | 'drag' | 'all' | 'none';
+
+export interface InfiniteSpiralProps {
+  items?: SpiralItemInput[];
+  speed?: number;
+  direction?: SpiralDirection;
+  animationMode?: SpiralAnimationMode;
+  radius?: number;
+  cardWidth?: number;
+  cardHeight?: number;
+  verticalSpacing?: number;
+  perspective?: number;
+  cardsPerTurn?: number;
+  rotation?: number;
+  cardTilt?: number;
+  cardRadius?: number;
+  centerScale?: number;
+  edgeFade?: number;
+  edgeBlur?: number;
+  pauseOnHover?: boolean;
+  imageFit?: CSSProperties['objectFit'];
+  grayscale?: number;
+  className?: string;
+}
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(Math.max(value, min), max);
+const modulo = (value: number, divisor: number): number =>
+  ((value % divisor) + divisor) % divisor;
+const smoothstep = (min: number, max: number, value: number): number => {
   const x = clamp((value - min) / (max - min || 1), 0, 1);
   return x * x * (3 - 2 * x);
 };
@@ -31,25 +82,32 @@ const InfiniteSpiral = ({
   imageFit = 'cover',
   grayscale = 0,
   className = ''
-}) => {
-  const rootRef = useRef(null);
-  const cardRefs = useRef([]);
-  const progressRef = useRef(0);
-  const targetProgressRef = useRef(0);
-  const autoSpeedRef = useRef(0);
-  const hoveredRef = useRef(false);
-  const visibleRef = useRef(true);
-  const draggingRef = useRef(false);
-  const lastPointerYRef = useRef(0);
-  const dragMovedRef = useRef(false);
+}: InfiniteSpiralProps) => {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const cardRefs = useRef<(HTMLElement | null)[]>([]);
+  const progressRef = useRef<number>(0);
+  const targetProgressRef = useRef<number>(0);
+  const autoSpeedRef = useRef<number>(0);
+  const hoveredRef = useRef<boolean>(false);
+  const visibleRef = useRef<boolean>(true);
+  const draggingRef = useRef<boolean>(false);
+  const lastPointerYRef = useRef<number>(0);
+  const dragMovedRef = useRef<boolean>(false);
 
-  const normalizedItems = useMemo(
+  const normalizedItems = useMemo<NormalizedSpiralItem[]>(
     () =>
-      items.map((item, index) =>
-        typeof item === 'string'
-          ? { src: item, alt: `Spiral image ${index + 1}` }
-          : { alt: `Spiral image ${index + 1}`, ...item }
-      ),
+      items.map((item, index) => {
+        if (typeof item === 'string') {
+          return { src: item, alt: `Spiral image ${index + 1}` };
+        }
+        const resolvedSrc = item.src ?? item.Image ?? '';
+        const resolvedAlt = item.alt ?? item.Alt ?? `Spiral image ${index + 1}`;
+        return {
+          ...item,
+          src: resolvedSrc,
+          alt: resolvedAlt
+        };
+      }),
     [items]
   );
 
@@ -57,7 +115,7 @@ const InfiniteSpiral = ({
     const root = rootRef.current;
     if (!root || normalizedItems.length === 0) return;
 
-    let frameId;
+    let frameId = 0;
     let previousTime = performance.now();
     let bounds = root.getBoundingClientRect();
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -91,7 +149,7 @@ const InfiniteSpiral = ({
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
 
-    const render = time => {
+    const render = (time: number) => {
       const delta = Math.min((time - previousTime) / 1000, 0.05);
       previousTime = time;
 
@@ -172,19 +230,19 @@ const InfiniteSpiral = ({
     pauseOnHover
   ]);
 
-  const rootStyle = {
+  const dragEnabled = animationMode === 'drag' || animationMode === 'all';
+
+  const rootStyle: CSSProperties & Record<`--${string}`, string | number | undefined> = {
     perspective: `${perspective}px`,
     '--infinite-spiral-card-width': `${cardWidth}px`,
     '--infinite-spiral-card-height': `${cardHeight}px`,
     '--infinite-spiral-card-radius': `${cardRadius}px`,
-    cursor: animationMode === 'drag' || animationMode === 'all' ? 'grab' : 'default',
-    touchAction: animationMode === 'drag' || animationMode === 'all' ? 'pan-x' : 'auto',
-    userSelect: animationMode === 'drag' || animationMode === 'all' ? 'none' : 'auto'
+    cursor: dragEnabled ? 'grab' : 'default',
+    touchAction: dragEnabled ? 'pan-x' : 'auto',
+    userSelect: dragEnabled ? 'none' : 'auto'
   };
 
-  const dragEnabled = animationMode === 'drag' || animationMode === 'all';
-
-  const stopDragging = event => {
+  const stopDragging = (event: PointerEvent<HTMLElement>) => {
     if (!draggingRef.current) return;
     draggingRef.current = false;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
@@ -198,7 +256,6 @@ const InfiniteSpiral = ({
       ref={rootRef}
       className={`infinite-spiral ${className}`.trim()}
       style={rootStyle}
-      
     >
       <div className="infinite-spiral__stage" role="list" aria-label="Infinite spiral gallery">
         {normalizedItems.map((item, index) => {
@@ -206,7 +263,7 @@ const InfiniteSpiral = ({
           return (
             <Card
               key={item.id ?? `${item.src}-${index}`}
-              ref={node => {
+              ref={(node: HTMLElement | null) => {
                 cardRefs.current[index] = node;
               }}
               className="infinite-spiral__item"
@@ -217,35 +274,35 @@ const InfiniteSpiral = ({
               role="listitem"
               aria-label={item.label ?? item.alt}
               onMouseEnter={() => {
-        hoveredRef.current = true;
-      }}
-      onMouseLeave={() => {
-        hoveredRef.current = false;
-      }}
-      onPointerDown={event => {
-        if (!dragEnabled || event.button !== 0) return;
-        draggingRef.current = true;
-        dragMovedRef.current = false;
-        lastPointerYRef.current = event.clientY;
-        targetProgressRef.current = progressRef.current;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        event.currentTarget.style.cursor = 'grabbing';
-      }}
-      onPointerMove={event => {
-        if (!draggingRef.current) return;
-        const pointerDelta = event.clientY - lastPointerYRef.current;
-        lastPointerYRef.current = event.clientY;
-        if (Math.abs(pointerDelta) > 0.5) dragMovedRef.current = true;
-        targetProgressRef.current -= pointerDelta / Math.max(verticalSpacing, 1);
-      }}
-      onPointerUp={stopDragging}
-      onPointerCancel={stopDragging}
-      onClickCapture={event => {
-        if (!dragMovedRef.current) return;
-        event.preventDefault();
-        event.stopPropagation();
-        dragMovedRef.current = false;
-      }}
+                hoveredRef.current = true;
+              }}
+              onMouseLeave={() => {
+                hoveredRef.current = false;
+              }}
+              onPointerDown={(event: PointerEvent<HTMLElement>) => {
+                if (!dragEnabled || event.button !== 0) return;
+                draggingRef.current = true;
+                dragMovedRef.current = false;
+                lastPointerYRef.current = event.clientY;
+                targetProgressRef.current = progressRef.current;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                event.currentTarget.style.cursor = 'grabbing';
+              }}
+              onPointerMove={(event: PointerEvent<HTMLElement>) => {
+                if (!draggingRef.current) return;
+                const pointerDelta = event.clientY - lastPointerYRef.current;
+                lastPointerYRef.current = event.clientY;
+                if (Math.abs(pointerDelta) > 0.5) dragMovedRef.current = true;
+                targetProgressRef.current -= pointerDelta / Math.max(verticalSpacing, 1);
+              }}
+              onPointerUp={stopDragging}
+              onPointerCancel={stopDragging}
+              onClickCapture={event => {
+                if (!dragMovedRef.current) return;
+                event.preventDefault();
+                event.stopPropagation();
+                dragMovedRef.current = false;
+              }}
             >
               <img
                 className="infinite-spiral__image"

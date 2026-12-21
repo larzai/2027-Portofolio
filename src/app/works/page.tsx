@@ -20,7 +20,7 @@ interface ImageFeatured {
   title?: string;
 }
 
-interface CarouselItem {
+interface WorksCarouselItem {
   src: string;
   alt: string;
   title: string;
@@ -781,7 +781,7 @@ function WorksContent() {
         ? "newest"
         : parseSortParam(searchParams.get("sort"));
 
-  const [images, setImages] = useState<CarouselItem[]>([]);
+  const [images, setImages] = useState<WorksCarouselItem[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [reactionCounts, setReactionCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -882,7 +882,7 @@ function WorksContent() {
           throw new Error("JSON harus berupa array");
         }
 
-        const formatted = data
+        const formatted: WorksCarouselItem[] = data
           .map((item) => {
             const src = item.Image || item.src;
             const alt =
@@ -898,7 +898,7 @@ function WorksContent() {
               subtitle: date,
             };
           })
-          .filter((item): item is CarouselItem => item !== null);
+          .filter((item): item is WorksCarouselItem => item !== null);
 
         if (mounted) {
           setImages(formatted);
