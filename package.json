@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@next/swc-wasm-nodejs": "^16.4.5",
-    "@rifaldosaputra/lycaxia-popup": "^1.0.0",
+    "@rifaldosaputra/lycaxia-popup": "^1.0.1",
     "@supabase/supabase-js": "^2.120.1",
     "framer-motion": "^15.0.2",
     "next": "16.4.5",
