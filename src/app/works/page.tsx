@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import WorksClient from "./WorksClient";
 
 const PROJECT_URL = "https://cdn.rifaldo.my.id/gallery/data.json";
-const DEFAULT_OG_IMAGE = "https://www.rifaldo.my.id/image/boat.png";
+const SITE_URL = "https://www.rifaldo.my.id";
 
 interface RawProject {
   id?: string;
@@ -43,9 +43,9 @@ async function getProjectById(id?: string): Promise<RawProject | null> {
   }
 }
 
-function pickOgImage(project: RawProject | null): string {
+function getFirstImage(project: RawProject | null): string | undefined {
   if (!project?.media || !Array.isArray(project.media)) {
-    return DEFAULT_OG_IMAGE;
+    return undefined;
   }
 
   const firstImage = project.media.find(
@@ -56,7 +56,7 @@ function pickOgImage(project: RawProject | null): string {
       /^https?:\/\//i.test(m.url)
   );
 
-  return firstImage?.url || DEFAULT_OG_IMAGE;
+  return firstImage?.url;
 }
 
 export async function generateMetadata({
@@ -76,16 +76,14 @@ export async function generateMetadata({
       openGraph: {
         title: defaultTitle,
         description: defaultDescription,
-        url: "https://www.rifaldo.my.id/works",
+        url: `${SITE_URL}/works`,
         siteName: "Rifaldo Saputra Portofolio",
-        images: [{ url: DEFAULT_OG_IMAGE }],
         type: "website",
       },
       twitter: {
-        card: "summary_large_image",
+        card: "summary",
         title: defaultTitle,
         description: defaultDescription,
-        images: [DEFAULT_OG_IMAGE],
       },
     };
   }
@@ -100,25 +98,23 @@ export async function generateMetadata({
       openGraph: {
         title: notFoundTitle,
         description: defaultDescription,
-        url: `https://www.rifaldo.my.id/works?id=${encodeURIComponent(id)}`,
+        url: `${SITE_URL}/works?id=${encodeURIComponent(id)}`,
         siteName: "Rifaldo Saputra Portofolio",
-        images: [{ url: DEFAULT_OG_IMAGE }],
         type: "website",
       },
       twitter: {
-        card: "summary_large_image",
+        card: "summary",
         title: notFoundTitle,
         description: defaultDescription,
-        images: [DEFAULT_OG_IMAGE],
       },
     };
   }
 
   const title = project.title?.trim() || defaultTitle;
-  const projectDesc = project.description?.trim() || "Detail project portofolio.";
+  const projectDesc = project.description?.trim() || "";
   const description = `©Rifaldo Saputra Portofolio — ${projectDesc}`;
-  const ogImage = pickOgImage(project);
-  const canonicalUrl = `https://www.rifaldo.my.id/works?id=${encodeURIComponent(
+  const ogImage = getFirstImage(project);
+  const canonicalUrl = `${SITE_URL}/works?id=${encodeURIComponent(
     project.id || id
   )}`;
 
@@ -130,14 +126,14 @@ export async function generateMetadata({
       description,
       url: canonicalUrl,
       siteName: "Rifaldo Saputra Portofolio",
-      images: [{ url: ogImage }],
       type: "article",
+      ...(ogImage ? { images: [ogImage] } : {}),
     },
     twitter: {
-      card: "summary_large_image",
+      card: ogImage ? "summary_large_image" : "summary",
       title,
       description,
-      images: [ogImage],
+      ...(ogImage ? { images: [ogImage] } : {}),
     },
   };
 }
