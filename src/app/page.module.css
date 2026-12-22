@@ -100,8 +100,8 @@
 .rifaldo,
 .saputra {
   position: absolute;
-  z-index: 3;
-  font-size: clamp(4.5rem, 12.5vw, 14rem);
+  z-index: 2;
+  font-size: clamp(4.5rem, 15.5vw, 14rem);
   font-family: var(--font-heathergreen), sans-serif;
   font-weight: 500;
   color: #141617;
@@ -110,13 +110,13 @@
 }
 
 .rifaldo {
-  bottom: 24vh;
+  bottom: 30vh;
   left: 8%;
   opacity: .88;
 }
 
 .saputra {
-  bottom: 15vh;
+  bottom: 19vh;
   right: 8%;
   opacity: .92;
   animation-delay: -2.4s;
@@ -198,29 +198,8 @@
   }
 }
 
-@media (max-width: 1024px) and (min-width: 601px) {
-  .rifaldo,
-  .saputra {
-    font-size: clamp(5.5rem, 11vw, 8.5rem);
-  }
 
-  .rifaldo {
-    bottom: 32vh;
-    left: 6%;
-  }
-
-  .saputra {
-    bottom: 22vh;
-    right: 6%;
-  }
-
-  .boat {
-    bottom: 72px;
-    width: 195px;
-  }
-}
-
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .waveTrack svg {
     display: block;
     flex: none;

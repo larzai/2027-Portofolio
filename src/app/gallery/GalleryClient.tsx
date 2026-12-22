@@ -22,7 +22,7 @@ interface ImageFeatured {
   title?: string;
 }
 
-interface WorksCarouselItem {
+interface GalleryCarouselItem {
   src: string;
   alt: string;
   title: string;
@@ -1410,7 +1410,7 @@ function ProjectCard({
   );
 }
 
-function WorksContent() {
+function GalleryContent() {
   const { t } = useLang();
   const searchParams = useSearchParams();
 
@@ -1429,7 +1429,7 @@ function WorksContent() {
         : parseSortParam(searchParams.get("sort"));
 
   const [visitorId, setVisitorId] = useState("");
-  const [images, setImages] = useState<WorksCarouselItem[]>([]);
+  const [images, setImages] = useState<GalleryCarouselItem[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [reactionCounts, setReactionCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -1531,7 +1531,7 @@ function WorksContent() {
           throw new Error("JSON harus berupa array");
         }
 
-        const formatted: WorksCarouselItem[] = data
+        const formatted: GalleryCarouselItem[] = data
           .map((item) => {
             const src = item.Image || item.src;
             const alt =
@@ -1547,7 +1547,7 @@ function WorksContent() {
               subtitle: date,
             };
           })
-          .filter((item): item is WorksCarouselItem => item !== null);
+          .filter((item): item is GalleryCarouselItem => item !== null);
 
         if (mounted) {
           setImages(formatted);
@@ -1819,41 +1819,22 @@ function WorksContent() {
             <section className={styles.zeroSection}>
               <div className={styles.ocean}>
                 <div className={styles.sun}></div>
-
                 <WaveLayer wave={backWaves[0]} />
-
-                <h1 className={styles.rifaldo}>
-                  {t.home.hero.greeting}
-                </h1>
-
-                <WaveLayer wave={backWaves[1]} />
-
-                <h1 className={styles.saputra}>
-                  {t.home.hero.name}
-                </h1>
-
-                <WaveLayer wave={backWaves[2]} />
-
-                <div className={styles.boat}>
-                  <img src="/image/boat.png" alt="Boat" />
+                <div className={styles.ship}>
+                  <img src="/image/ship.png" alt="Boat" />
                 </div>
-
+                <WaveLayer wave={backWaves[1]} />
+                <WaveLayer wave={backWaves[2]} />
                 {frontWaves.map((wave) => (
                   <WaveLayer key={wave.id} wave={wave} />
                 ))}
+                <div className={styles.dock}>
+                  <h1>MY GALLERY RESULT</h1>
+                  <img src="/image/crane.png" alt="Boat" />
+                </div>
               </div>
-
               <p>{t.home.hero.scrolldown}</p>
             </section>
-
-            <div className={styles.waveTransition}>
-              <svg viewBox="0 0 900 320" preserveAspectRatio="none">
-                <path
-                  fill="#517E8A"
-                  d="M0 60 C75 66, 150 66, 225 60 S375 54, 450 60 S600 66, 675 60 S825 54, 900 60 V0 H0 Z"
-                />
-              </svg>
-            </div>
 
             <section className={styles.featuredSection}>
               <h2>My Best Project in a Long Time</h2>
@@ -1912,7 +1893,7 @@ function WorksContent() {
               <div className={styles.projectHeader}>
                 <div>
                   <span className={styles.projectEyebrow}>
-                    EXPLORE MY WORK
+                    EXPLORE MY GALLERY
                   </span>
 
                   <h2>All Projects</h2>
@@ -2138,10 +2119,10 @@ function WorksContent() {
   );
 }
 
-export default function WorksClient() {
+export default function GalleryClient() {
   return (
     <Suspense fallback={<ProjectSkeleton />}>
-      <WorksContent />
+      <GalleryContent />
     </Suspense>
   );
 }

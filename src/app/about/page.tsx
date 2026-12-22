@@ -1,8 +1,19 @@
 "use client";
 
+import { useRef, useEffect, useState } from "react";
 import styles from "./page.module.css";
-import Link from "next/link";
+
 import { useTransition } from "@/components/Transition";
+import { useLang } from "@/contexts/Language";
+
+import InfiniteSpiral from "@/components/InfiniteSpiral";
+import lyp from "@rifaldosaputra/lycaxia-popup";
+
+interface ImageFeatured {
+  Image: string;
+  Alt: string;
+  Date: string;
+}
 
 interface WaveConfig {
   id: string;
@@ -59,6 +70,28 @@ function WaveLayer({ wave, flipVertical = false, staticY }: WaveLayerProps) {
 
 export default function Home() {
   const { go } = useTransition();
+  const { t } = useLang();
+
+  const [images, setImages] = useState<ImageFeatured[]>([]);
+
+  const logged = useRef(false);
+
+  useEffect(() => {
+    /*if (!logged.current) {
+      logged.current = true;
+      lyp.info({
+        Mess: "Website ini sedang dalam proses pembuatan dengan status 40%"
+      });
+    }*/
+
+    fetch("https://cdn.rifaldo.my.id/gallery/best.json")
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+        return res.json();
+      })
+      .then((data) => setImages(data))
+      .catch((err) => console.error("Fetch Error:", err));
+  }, []);
 
   return (
     <div className={styles.page}>
@@ -67,20 +100,20 @@ export default function Home() {
           <div className={styles.ocean}>
             <div className={styles.sun}></div>
             <WaveLayer wave={backWaves[0]} />
-            <h1 className={styles.rifaldo}>HELLO I'M</h1>
+            <h1 className={styles.rifaldo}>{t.home.hero.greeting}</h1>
             <WaveLayer wave={backWaves[1]} />
-            <h1 className={styles.saputra}>RIFALDO SAPUTRA</h1>
+            <h1 className={styles.saputra}>{t.home.hero.name}</h1>
             <WaveLayer wave={backWaves[2]} />
 
             <div className={styles.boat}>
-              <img src="/boat.svg" alt="Boat" />
+              <img src="/image/boat.png" alt="Boat" />
             </div>
 
             {frontWaves.map((wave) => (
               <WaveLayer key={wave.id} wave={wave} />
             ))}
           </div>
-          <p onClick={() => go("/")}>Scroll Down</p>
+          <p>{t.home.hero.scrolldown}</p>
         </section>
 
         <div className={styles.waveTransition}>
@@ -91,11 +124,6 @@ export default function Home() {
               />
             </svg>
         </div>
-
-        <section className={styles.aboutSection}>
-          <h2>Learn More About Me</h2>
-          <h1>About Me</h1>
-        </section>
       </main>
     </div>
   );

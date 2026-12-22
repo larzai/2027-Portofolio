@@ -20,6 +20,7 @@
   position: absolute;
   bottom: 20px;
   left: 50%;
+  z-index: 10;
   transform: translateX(-50%);
   font-size: 1rem;
   color: #fff;
@@ -46,7 +47,12 @@
 .wave {
   position: absolute;
   inset: 0;
+  z-index: 2;
   overflow: hidden;
+}
+
+.wave.front {
+  z-index: 5;
 }
 
 .waveTrack {
@@ -75,7 +81,6 @@
   filter: drop-shadow(0 15px 7px #00000050);
 }
 
-
 @keyframes waveScroll {
   from {
     transform: translateX(0);
@@ -92,40 +97,44 @@
   }
 }
 
-@media (max-width: 720px) {
-  .waveTrack svg {
-    display: block;
-    flex: none;
-    width: 900px;
-    height: 100%;
-    margin-right: -1px;
-  }
-}
-
 .rifaldo,
 .saputra {
   position: absolute;
-  font-size: 14rem;
+  z-index: 2;
+  font-size: clamp(4.5rem, 15.5vw, 14rem);
   font-family: var(--font-heathergreen), sans-serif;
   font-weight: 500;
   color: #141617;
+  line-height: 0.9;
+  animation: text-float 6s ease-in-out infinite;
 }
 
 .rifaldo {
-  bottom: 190px;
-  left: 10%;
-  opacity: .85;
+  bottom: 30vh;
+  left: 8%;
+  opacity: .88;
 }
 
 .saputra {
-  bottom: 110px;
-  right: 10%;
-  opacity: .9;
+  bottom: 19vh;
+  right: 8%;
+  opacity: .92;
+  animation-delay: -2.4s;
+}
+
+@keyframes text-float {
+  0%, 100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -6px;
+  }
 }
 
 .sun {
   position: absolute;
   top: 50px;
+  z-index: 1;
   width: 200px;
   height: 200px;
   background: #E7DE8B;
@@ -137,6 +146,7 @@
 .boat {
   position: absolute;
   bottom: 60px;
+  z-index: 4;
   width: 250px;
   transform-origin: center bottom;
   animation:
@@ -189,23 +199,47 @@
 }
 
 
+@media (max-width: 768px) {
+  .waveTrack svg {
+    display: block;
+    flex: none;
+    width: 900px;
+    height: 100%;
+    margin-right: -1px;
+  }
 
-/* || About Me || */
+  .rifaldo,
+  .saputra {
+    font-size: clamp(3.4rem, 13vw, 4.8rem);
+    line-height: 0.95;
+  }
 
-.aboutSection {
-  display: flex;
-  flex-direction: column;
-  margin-top: 50px;
+  .rifaldo {
+    top: 24vh;
+    bottom: auto;
+    left: 18px;
+    right: auto;
+  }
 
-  text-align: center;
+  .saputra {
+    top: 32vh;
+    bottom: auto;
+    left: 18px;
+    right: auto;
+  }
+
+  .boat {
+    bottom: 60px;
+    width: 250px;
+  }
+
+  @keyframes boat-move {
+    0%, 100% {
+      left: 12px;
+    }
+    50% {
+      left: 65px;
+    }
+  }
 }
 
-.aboutSection h1 {
-  font-size: clamp(2.5rem, 5vw, 5rem);
-}
-
-.aboutSection h2 {
-  font-size: clamp(1.125rem, 2vw, 1.5rem);
-  font-weight: 500;
-  letter-spacing: 1.5px;
-}

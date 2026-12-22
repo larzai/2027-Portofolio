@@ -108,7 +108,7 @@ export default function Navigation() {
   const navItems: NavItem[] = [
     { label: t.navigation.home, path: "/" },
     { label: t.navigation.about, path: "/about" },
-    { label: t.navigation.works, path: "/works" },
+    { label: t.navigation.gallery, path: "/gallery" },
     { label: t.navigation.contact, path: "/contact" },
   ]
 
@@ -261,7 +261,6 @@ export default function Navigation() {
           className="container"
           style={{
             width: showNav ? "450px" : undefined,
-            opacity: showNav ? 1 : 0,
             pointerEvents: showNav ? "auto" : "none",
           }}
         >

@@ -77,12 +77,12 @@ export default function Home() {
   const logged = useRef(false);
 
   useEffect(() => {
-    if (!logged.current) {
+    /*if (!logged.current) {
       logged.current = true;
       lyp.info({
         Mess: "Website ini sedang dalam proses pembuatan dengan status 40%"
       });
-    }
+    }*/
 
     fetch("https://cdn.rifaldo.my.id/gallery/best.json")
       .then((res) => {
