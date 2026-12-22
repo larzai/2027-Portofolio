@@ -1829,7 +1829,7 @@ function GalleryContent() {
                   <WaveLayer key={wave.id} wave={wave} />
                 ))}
                 <div className={styles.dock}>
-                  <h1>MY GALLERY RESULT</h1>
+                  <h1>WELLCOME TO GALLERY</h1>
                   <img src="/image/crane.png" alt="Boat" />
                 </div>
               </div>

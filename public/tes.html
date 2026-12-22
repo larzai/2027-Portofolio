@@ -1,0 +1,58 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OG Preview</title>
+</head>
+<body>
+  <input
+    id="url"
+    value="http://localhost:3000/gallery?id=0f8a91f9-a7c7-4ab9-af4a-6e574e93b165"
+    style="width:100%;padding:12px;box-sizing:border-box"
+  >
+
+  <button onclick="refresh()">Refresh OG</button>
+
+  <div id="preview"></div>
+
+  <script>
+    async function refresh() {
+      const url = document.getElementById("url").value;
+      const preview = document.getElementById("preview");
+
+      preview.innerHTML = "Loading...";
+
+      try {
+        const response = await fetch(url + "&_refresh=" + Date.now());
+        const html = await response.text();
+        const doc = new DOMParser().parseFromString(html, "text/html");
+
+        const getMeta = (name) =>
+          doc.querySelector(`meta[property="${name}"], meta[name="${name}"]`)
+            ?.content || "";
+
+        const title = getMeta("og:title") || doc.title;
+        const description = getMeta("og:description");
+        const image = getMeta("og:image");
+
+        preview.innerHTML = `
+          <div style="max-width:500px;border:1px solid #ccc;border-radius:12px;overflow:hidden;margin-top:20px;font-family:Arial">
+            ${image ? `<img src="${image}" style="width:100%;display:block">` : ""}
+            <div style="padding:15px">
+              <b>${title}</b>
+              <p>${description}</p>
+              <small>${url}</small>
+            </div>
+          </div>
+        `;
+      } catch (error) {
+        preview.textContent = "Gagal mengambil metadata: " + error.message;
+      }
+    }
+
+    refresh();
+  </script>
+</body>
+</html>
