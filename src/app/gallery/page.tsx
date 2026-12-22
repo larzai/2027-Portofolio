@@ -54,14 +54,18 @@ async function getProjectById(id?: string): Promise<{
     for (const raw of list) {
       if (!raw || typeof raw !== "object") continue;
       const item = raw as RawProject;
-      const itemId = typeof item.id === "string" ? item.id.trim() : "";
+      const itemId =
+        typeof item.id === "string" || typeof item.id === "number"
+          ? String(item.id).trim()
+          : "";
       if (itemId !== cleanId) continue;
 
       const mediaList: Array<{ type: string; url: string }> = [];
       if (Array.isArray(item.media)) {
         for (const m of item.media as RawMediaItem[]) {
           if (!m || typeof m !== "object") continue;
-          const mType = typeof m.type === "string" ? m.type.trim().toLowerCase() : "";
+          const mType =
+            typeof m.type === "string" ? m.type.trim().toLowerCase() : "";
           const mUrl = isHttpUrl(m.url) ? (m.url as string).trim() : "";
           if (mUrl) {
             mediaList.push({ type: mType, url: mUrl });
@@ -91,13 +95,15 @@ function getFirstImage(
     return undefined;
   }
 
-  // Prioritaskan media bertipe "image" pertama (meskipun ada video di posisi berikutnya)
-  const imageEntry = project.media.find((m) => m.type === "image" && isHttpUrl(m.url));
+  // Ambil item pertama bertipe "image" (meskipun ada video di index lain)
+  const imageEntry = project.media.find(
+    (m) => m.type === "image" && isHttpUrl(m.url)
+  );
   if (imageEntry) {
     return imageEntry.url;
   }
 
-  // Fallback jika tipe tidak tertulis "image" tapi URL berakhiran ekstensi gambar umum
+  // Fallback jika tipe kosong/berbeda namun URL berakhiran ekstensi gambar umum
   const imageExtEntry = project.media.find(
     (m) =>
       m.type !== "video" &&
@@ -108,7 +114,7 @@ function getFirstImage(
     return imageExtEntry.url;
   }
 
-  // Jika hanya berisi video (tidak ada image sama sekali), kembalikan undefined
+  // Jika hanya ada video (tanpa gambar sama sekali), kembalikan undefined
   return undefined;
 }
 
@@ -116,7 +122,8 @@ export async function generateMetadata({
   searchParams,
 }: PageProps): Promise<Metadata> {
   const resolvedParams = await searchParams;
-  const id = typeof resolvedParams?.id === "string" ? resolvedParams.id.trim() : "";
+  const id =
+    typeof resolvedParams?.id === "string" ? resolvedParams.id.trim() : "";
 
   const defaultTitle = "Gallery — Rifaldo Saputra";
   const defaultDescription =
