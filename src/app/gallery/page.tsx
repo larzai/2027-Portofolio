@@ -95,22 +95,26 @@ function getFirstImage(
     return undefined;
   }
 
-  const imageEntry = project.media.find(
+  // Ambil elemen pertama yang bertipe "image" (walaupun ada video atau banyak image lain)
+  const firstImage = project.media.find(
     (m) => m.type === "image" && isHttpUrl(m.url)
   );
-  if (imageEntry) {
-    return imageEntry.url;
+  if (firstImage) {
+    return firstImage.url;
   }
 
-  const imageExtEntry = project.media.find(
+  // Fallback jika tipe kosong/berbeda tetapi URL memakai ekstensi gambar
+  const firstImageByExt = project.media.find(
     (m) =>
       m.type !== "video" &&
       isHttpUrl(m.url) &&
       /\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i.test(m.url)
   );
-  if (imageExtEntry) {
-    return imageExtEntry.url;
+  if (firstImageByExt) {
+    return firstImageByExt.url;
   }
+
+  // Jika hanya ada video (tanpa gambar sama sekali), kembalikan undefined
   return undefined;
 }
 
@@ -127,12 +131,13 @@ export async function generateMetadata({
 
   if (!id) {
     return {
+      metadataBase: new URL(SITE_URL),
       title: defaultTitle,
       description: defaultDescription,
       openGraph: {
         title: defaultTitle,
         description: defaultDescription,
-        url: `${SITE_URL}/gallery`,
+        url: "/gallery",
         siteName: "Rifaldo Saputra Portofolio",
         type: "website",
       },
@@ -149,12 +154,13 @@ export async function generateMetadata({
   if (!project) {
     const notFoundTitle = `Project (${id}) — Rifaldo Saputra`;
     return {
+      metadataBase: new URL(SITE_URL),
       title: notFoundTitle,
       description: defaultDescription,
       openGraph: {
         title: notFoundTitle,
         description: defaultDescription,
-        url: `${SITE_URL}/gallery?id=${encodeURIComponent(id)}`,
+        url: `/gallery?id=${encodeURIComponent(id)}`,
         siteName: "Rifaldo Saputra Portofolio",
         type: "website",
       },
@@ -172,15 +178,16 @@ export async function generateMetadata({
     ? `©Rifaldo Saputra Portofolio — ${projectDesc}`
     : defaultDescription;
   const ogImage = getFirstImage(project);
-  const canonicalUrl = `${SITE_URL}/gallery?id=${encodeURIComponent(project.id)}`;
+  const canonicalPath = `/gallery?id=${encodeURIComponent(project.id)}`;
 
   return {
+    metadataBase: new URL(SITE_URL),
     title,
     description,
     openGraph: {
       title,
       description,
-      url: canonicalUrl,
+      url: canonicalPath,
       siteName: "Rifaldo Saputra Portofolio",
       type: "article",
       ...(ogImage ? { images: [ogImage] } : {}),
