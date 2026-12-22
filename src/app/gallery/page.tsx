@@ -5,65 +5,118 @@ import GalleryClient from "./GalleryClient";
 const PROJECT_URL = "https://cdn.rifaldo.my.id/gallery/data.json";
 const SITE_URL = "https://www.rifaldo.my.id";
 
+interface RawMediaItem {
+  type?: unknown;
+  url?: unknown;
+}
+
 interface RawProject {
-  id?: string;
-  title?: string;
-  description?: string;
-  media?: Array<{ type?: string; url?: string }>;
+  id?: unknown;
+  title?: unknown;
+  description?: unknown;
+  media?: unknown;
 }
 
 interface PageProps {
   searchParams: Promise<{ id?: string }>;
 }
 
-async function getProjectById(id?: string): Promise<RawProject | null> {
-  const cleanId = id?.trim();
+function isHttpUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+async function getProjectById(id?: string): Promise<{
+  id: string;
+  title: string;
+  description: string;
+  media: Array<{ type: string; url: string }>;
+} | null> {
+  const cleanId = typeof id === "string" ? id.trim() : "";
   if (!cleanId) return null;
 
   try {
     const res = await fetch(PROJECT_URL, {
-      next: { revalidate: 300 },
+      cache: "no-store",
     });
     if (!res.ok) return null;
 
     const list: unknown = await res.json();
     if (!Array.isArray(list)) return null;
 
-    const found = list.find(
-      (item): item is RawProject =>
-        Boolean(item) &&
-        typeof item === "object" &&
-        typeof (item as RawProject).id === "string" &&
-        (item as RawProject).id!.trim() === cleanId
-    );
+    for (const raw of list) {
+      if (!raw || typeof raw !== "object") continue;
+      const item = raw as RawProject;
+      const itemId = typeof item.id === "string" ? item.id.trim() : "";
+      if (itemId !== cleanId) continue;
 
-    return found ?? null;
+      const mediaList: Array<{ type: string; url: string }> = [];
+      if (Array.isArray(item.media)) {
+        for (const m of item.media as RawMediaItem[]) {
+          if (!m || typeof m !== "object") continue;
+          const mType = typeof m.type === "string" ? m.type.trim().toLowerCase() : "";
+          const mUrl = isHttpUrl(m.url) ? (m.url as string).trim() : "";
+          if (mUrl) {
+            mediaList.push({ type: mType, url: mUrl });
+          }
+        }
+      }
+
+      return {
+        id: itemId,
+        title: typeof item.title === "string" ? item.title.trim() : "",
+        description:
+          typeof item.description === "string" ? item.description.trim() : "",
+        media: mediaList,
+      };
+    }
+
+    return null;
   } catch {
     return null;
   }
 }
 
-function getFirstImage(project: RawProject | null): string | undefined {
-  if (!project?.media || !Array.isArray(project.media)) {
+function getFirstImage(
+  project: { media: Array<{ type: string; url: string }> } | null
+): string | undefined {
+  if (!project || !Array.isArray(project.media) || project.media.length === 0) {
     return undefined;
   }
 
-  const firstImage = project.media.find(
-    (m) =>
-      m &&
-      m.type === "image" &&
-      typeof m.url === "string" &&
-      /^https?:\/\//i.test(m.url)
-  );
+  // Prioritaskan media bertipe "image" pertama (meskipun ada video di posisi berikutnya)
+  const imageEntry = project.media.find((m) => m.type === "image" && isHttpUrl(m.url));
+  if (imageEntry) {
+    return imageEntry.url;
+  }
 
-  return firstImage?.url;
+  // Fallback jika tipe tidak tertulis "image" tapi URL berakhiran ekstensi gambar umum
+  const imageExtEntry = project.media.find(
+    (m) =>
+      m.type !== "video" &&
+      isHttpUrl(m.url) &&
+      /\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i.test(m.url)
+  );
+  if (imageExtEntry) {
+    return imageExtEntry.url;
+  }
+
+  // Jika hanya berisi video (tidak ada image sama sekali), kembalikan undefined
+  return undefined;
 }
 
 export async function generateMetadata({
   searchParams,
 }: PageProps): Promise<Metadata> {
   const resolvedParams = await searchParams;
-  const id = resolvedParams?.id?.trim();
+  const id = typeof resolvedParams?.id === "string" ? resolvedParams.id.trim() : "";
 
   const defaultTitle = "Gallery — Rifaldo Saputra";
   const defaultDescription =
@@ -110,13 +163,13 @@ export async function generateMetadata({
     };
   }
 
-  const title = project.title?.trim() || defaultTitle;
-  const projectDesc = project.description?.trim() || "";
-  const description = `©Rifaldo Saputra Portofolio — ${projectDesc}`;
+  const title = project.title || defaultTitle;
+  const projectDesc = project.description || "";
+  const description = projectDesc
+    ? `©Rifaldo Saputra Portofolio — ${projectDesc}`
+    : defaultDescription;
   const ogImage = getFirstImage(project);
-  const canonicalUrl = `${SITE_URL}/gallery?id=${encodeURIComponent(
-    project.id || id
-  )}`;
+  const canonicalUrl = `${SITE_URL}/gallery?id=${encodeURIComponent(project.id)}`;
 
   return {
     title,
@@ -127,7 +180,16 @@ export async function generateMetadata({
       url: canonicalUrl,
       siteName: "Rifaldo Saputra Portofolio",
       type: "article",
-      ...(ogImage ? { images: [ogImage] } : {}),
+      ...(ogImage
+        ? {
+            images: [
+              {
+                url: ogImage,
+                alt: title,
+              },
+            ],
+          }
+        : {}),
     },
     twitter: {
       card: ogImage ? "summary_large_image" : "summary",
