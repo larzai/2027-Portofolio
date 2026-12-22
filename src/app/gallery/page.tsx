@@ -95,7 +95,6 @@ function getFirstImage(
     return undefined;
   }
 
-  // Ambil item pertama bertipe "image" (meskipun ada video di index lain)
   const imageEntry = project.media.find(
     (m) => m.type === "image" && isHttpUrl(m.url)
   );
@@ -103,7 +102,6 @@ function getFirstImage(
     return imageEntry.url;
   }
 
-  // Fallback jika tipe kosong/berbeda namun URL berakhiran ekstensi gambar umum
   const imageExtEntry = project.media.find(
     (m) =>
       m.type !== "video" &&
@@ -113,8 +111,6 @@ function getFirstImage(
   if (imageExtEntry) {
     return imageExtEntry.url;
   }
-
-  // Jika hanya ada video (tanpa gambar sama sekali), kembalikan undefined
   return undefined;
 }
 
@@ -187,16 +183,7 @@ export async function generateMetadata({
       url: canonicalUrl,
       siteName: "Rifaldo Saputra Portofolio",
       type: "article",
-      ...(ogImage
-        ? {
-            images: [
-              {
-                url: ogImage,
-                alt: title,
-              },
-            ],
-          }
-        : {}),
+      ...(ogImage ? { images: [ogImage] } : {}),
     },
     twitter: {
       card: ogImage ? "summary_large_image" : "summary",
