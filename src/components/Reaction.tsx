@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { IoShareSocialOutline } from "react-icons/io5";
 import { IoChatbubbleOutline } from "react-icons/io5";
 import { PiSmileySticker } from "react-icons/pi";
+import { PiPaperPlaneRight } from "react-icons/pi";
 import bannedKeywords from "@/datas/bannedKeyword.json";
 
 import "./styles/Reaction.css";
@@ -893,7 +894,7 @@ export default function Reaction({
                         disabled={submitting || !message.trim()}
                         className="comment-bottom-send"
                       >
-                        {submitting ? "..." : "Kirim"}
+                        {submitting ? "..." : <PiPaperPlaneRight size='1.4rem' />}
                       </button>
                     </div>
                   </div>
