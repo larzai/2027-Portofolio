@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 
 const PROJECT_URL = "https://cdn.rifaldo.my.id/gallery/data.json";
 const SITE_URL = "https://www.rifaldo.my.id";
+const FALLBACK_OG_IMAGE = "/assets/thumbnail.png";
 
 interface RawMediaItem {
   type?: unknown;
@@ -33,6 +34,16 @@ function isHttpUrl(value: unknown): value is string {
   } catch {
     return false;
   }
+}
+
+function toOptimizedOgImageUrl(rawUrl: string | undefined): string | undefined {
+  if (!rawUrl || !isHttpUrl(rawUrl)) return undefined;
+  const params = new URLSearchParams({
+    url: rawUrl.trim(),
+    w: "1200",
+    q: "75",
+  });
+  return `${SITE_URL}/_next/image?${params.toString()}`;
 }
 
 async function getProjectById(id?: string): Promise<{
@@ -143,11 +154,13 @@ export async function generateMetadata({
         siteName: "Rifaldo Saputra Portofolio",
         locale: "id_ID",
         type: "website",
+        images: [FALLBACK_OG_IMAGE],
       },
       twitter: {
-        card: "summary",
+        card: "summary_large_image",
         title: defaultTitle,
         description: defaultDescription,
+        images: [FALLBACK_OG_IMAGE],
       },
     };
   }
@@ -171,11 +184,13 @@ export async function generateMetadata({
         siteName: "Rifaldo Saputra Portofolio",
         locale: "id_ID",
         type: "website",
+        images: [FALLBACK_OG_IMAGE],
       },
       twitter: {
-        card: "summary",
+        card: "summary_large_image",
         title: notFoundTitle,
         description: defaultDescription,
+        images: [FALLBACK_OG_IMAGE],
       },
     };
   }
@@ -185,7 +200,10 @@ export async function generateMetadata({
   const description = projectDesc
     ? `©Rifaldo Saputra Portofolio — ${projectDesc}`
     : defaultDescription;
-  const ogImage = getFirstImage(project);
+  const rawImage = getFirstImage(project);
+  const ogImage = rawImage
+    ? toOptimizedOgImageUrl(rawImage) || FALLBACK_OG_IMAGE
+    : FALLBACK_OG_IMAGE;
   const canonicalPath = `/gallery?id=${encodeURIComponent(project.id)}`;
 
   return {
@@ -202,13 +220,13 @@ export async function generateMetadata({
       siteName: "Rifaldo Saputra Portofolio",
       locale: "id_ID",
       type: "article",
-      ...(ogImage ? { images: [ogImage] } : {}),
+      images: [ogImage],
     },
     twitter: {
-      card: ogImage ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      ...(ogImage ? { images: [ogImage] } : {}),
+      images: [ogImage],
     },
   };
 }
