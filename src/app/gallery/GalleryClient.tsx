@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import styles from "./page.module.css";
 
@@ -10,7 +9,8 @@ import FlexCarousel from "@/components/FlexCarousel";
 import Reaction from "@/components/Reaction";
 import { supabase } from "@/lib/supabase";
 import lyp from "@rifaldosaputra/lycaxia-popup";
-import bannedKeywords from "@/datas/bannedKeyword.json";
+
+import { IoIosArrowForward, IoIosArrowBack } from "react-icons/io";
 
 interface ImageFeatured {
   Image?: string;
@@ -59,17 +59,6 @@ interface Project {
   };
 }
 
-interface ProjectComment {
-  id: string;
-  project_id: string;
-  visitor_id: string;
-  author_name: string;
-  message: string;
-  created_at: string;
-  updated_at: string;
-  edited: boolean;
-}
-
 type SortOption = "newest" | "popular" | "oldest";
 type StatusFilter = "all" | "completed" | "in-progress";
 type PresetFilter =
@@ -83,7 +72,6 @@ type PresetFilter =
 
 const PROJECT_URL = "https://cdn.rifaldo.my.id/gallery/data.json";
 const INITIAL_LIMIT = 4;
-const EDIT_WINDOW_MS = 5 * 60 * 1000;
 const VISITOR_STORAGE_KEY = "rifaldo_visitor_id";
 
 const backWaves = [
@@ -138,40 +126,6 @@ const MONTH_MAP: Record<string, number> = {
   december: 11,
 };
 
-function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function getBannedWordList(): string[] {
-  if (!Array.isArray(bannedKeywords)) return [];
-  return bannedKeywords
-    .filter((word): word is string => typeof word === "string" && word.trim().length > 0)
-    .map((word) => word.trim().toLowerCase());
-}
-
-function findBannedWord(text: string): string | null {
-  const words = getBannedWordList();
-  for (const banned of words) {
-    const pattern = new RegExp(`(^|[^\\p{L}\\p{N}_])${escapeRegExp(banned)}([^\\p{L}\\p{N}_]|$)`, "iu");
-    if (pattern.test(text)) {
-      return banned;
-    }
-  }
-  return null;
-}
-
-function sanitizeBannedWords(text: string): string {
-  const words = getBannedWordList();
-  let result = text;
-  for (const banned of words) {
-    const pattern = new RegExp(`(^|[^\\p{L}\\p{N}_])(${escapeRegExp(banned)})(?=[^\\p{L}\\p{N}_]|$)`, "giu");
-    result = result.replace(pattern, (_, prefix: string, matched: string) => {
-      return `${prefix}${"*".repeat(matched.length)}`;
-    });
-  }
-  return result;
-}
-
 function getOrCreateVisitorId(): string {
   if (typeof window === "undefined") return "";
   try {
@@ -188,38 +142,6 @@ function getOrCreateVisitorId(): string {
   } catch {
     return "";
   }
-}
-
-function isCommentOwner(comment: ProjectComment, visitorId: string): boolean {
-  return Boolean(visitorId && comment.visitor_id === visitorId);
-}
-
-function canEditComment(comment: ProjectComment, visitorId: string, nowMs: number): boolean {
-  if (!isCommentOwner(comment, visitorId)) return false;
-  const createdMs = new Date(comment.created_at).getTime();
-  if (Number.isNaN(createdMs)) return false;
-  return nowMs - createdMs <= EDIT_WINDOW_MS;
-}
-
-function formatRemainingEditTime(createdAt: string, nowMs: number): string {
-  const createdMs = new Date(createdAt).getTime();
-  if (Number.isNaN(createdMs)) return "";
-  const remainingMs = Math.max(0, EDIT_WINDOW_MS - (nowMs - createdMs));
-  const totalSec = Math.ceil(remainingMs / 1000);
-  const mins = Math.floor(totalSec / 60);
-  const secs = totalSec % 60;
-  return `${mins}:${String(secs).padStart(2, "0")}`;
-}
-
-function formatCommentDate(isoString: string): string {
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 function parseSortParam(value: string | null): SortOption {
@@ -579,543 +501,6 @@ function AwardItem({ award }: { award: ProjectAward }) {
   );
 }
 
-function ProjectCommentScreen({
-  projectId,
-  projectTitle,
-  canAddComment,
-  visitorId,
-}: {
-  projectId: string;
-  projectTitle: string;
-  canAddComment: boolean;
-  visitorId: string;
-}) {
-  const [comments, setComments] = useState<ProjectComment[]>([]);
-  const [loadingComments, setLoadingComments] = useState(true);
-  const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const [authorName, setAuthorName] = useState("");
-  const [message, setMessage] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editMessage, setEditMessage] = useState("");
-  const [savingEditId, setSavingEditId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [errorText, setErrorText] = useState<string | null>(null);
-  const [nowMs, setNowMs] = useState(() => Date.now());
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    setNowMs(Date.now());
-    const timer = setInterval(() => {
-      const current = Date.now();
-      setNowMs(current);
-      setEditingId((prevEditId) => {
-        if (!prevEditId) return null;
-        const target = comments.find((c) => c.id === prevEditId);
-        if (!target || !canEditComment(target, visitorId, current)) {
-          setEditMessage("");
-          return null;
-        }
-        return prevEditId;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [open, comments, visitorId]);
-
-  useEffect(() => {
-    if (!open) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        setEditingId(null);
-        setEditMessage("");
-        setErrorText(null);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-
-  const fetchComments = useCallback(async () => {
-    setLoadingComments(true);
-    setErrorText(null);
-    try {
-      const { data, error } = await supabase
-        .from("project_comments")
-        .select("id, project_id, visitor_id, author_name, message, created_at, updated_at, edited")
-        .eq("project_id", projectId)
-        .order("created_at", { ascending: false });
-
-      if (error) {
-        console.error("Supabase comments error:", error.message, error.code, error.details);
-        throw new Error(error.message || "Gagal memuat komentar");
-      }
-
-      const list = Array.isArray(data) ? (data as ProjectComment[]) : [];
-      setComments(
-        list.map((item) => ({
-          ...item,
-          author_name: sanitizeBannedWords(item.author_name || "Anonim"),
-          message: sanitizeBannedWords(item.message || ""),
-        }))
-      );
-    } catch (err) {
-      console.error("Load comments error:", err);
-      setErrorText("Gagal memuat komentar.");
-    } finally {
-      setLoadingComments(false);
-    }
-  }, [projectId]);
-
-  useEffect(() => {
-    fetchComments();
-  }, [fetchComments]);
-
-  const shouldShowButton = canAddComment || comments.length > 0;
-
-  if (!shouldShowButton) {
-    return null;
-  }
-
-  const buttonText =
-    comments.length > 0 ? `Komentar ${comments.length}` : "Komentar";
-
-  const handleOpen = () => {
-    setNowMs(Date.now());
-    setErrorText(null);
-    setOpen(true);
-  };
-
-  const handleClose = () => {
-    setOpen(false);
-    setEditingId(null);
-    setEditMessage("");
-    setErrorText(null);
-  };
-
-  const handleCreateComment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!canAddComment || submitting) return;
-
-    const cleanMessage = message.trim();
-    const cleanName = authorName.trim() || "Anonim";
-    const activeVisitor = visitorId || getOrCreateVisitorId();
-
-    if (!cleanMessage) {
-      setErrorText("Komentar tidak boleh kosong.");
-      return;
-    }
-
-    const foundBanned = findBannedWord(`${cleanName} ${cleanMessage}`);
-    if (foundBanned) {
-      setErrorText(`Kata "${foundBanned}" tidak diperbolehkan.`);
-      return;
-    }
-
-    if (!activeVisitor) {
-      setErrorText("Visitor ID tidak tersedia.");
-      return;
-    }
-
-    setSubmitting(true);
-    setErrorText(null);
-
-    try {
-      const { data, error } = await supabase
-        .from("project_comments")
-        .insert({
-          project_id: projectId,
-          visitor_id: activeVisitor,
-          author_name: cleanName,
-          message: cleanMessage,
-          edited: false,
-        })
-        .select("id, project_id, visitor_id, author_name, message, created_at, updated_at, edited")
-        .single();
-
-      if (error) {
-        console.error("Supabase insert error:", error.message, error.code, error.details);
-        throw new Error(error.message || "Gagal mengirim komentar");
-      }
-
-      if (data) {
-        const row = data as ProjectComment;
-        setComments((prev) => [
-          {
-            ...row,
-            author_name: sanitizeBannedWords(row.author_name || "Anonim"),
-            message: sanitizeBannedWords(row.message || ""),
-          },
-          ...prev,
-        ]);
-      } else {
-        await fetchComments();
-      }
-
-      setMessage("");
-      setNowMs(Date.now());
-    } catch (err) {
-      console.error("Insert comment error:", err);
-      setErrorText("Gagal mengirim komentar.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleStartEdit = (item: ProjectComment) => {
-    const currentNow = Date.now();
-    setNowMs(currentNow);
-    if (!canEditComment(item, visitorId, currentNow)) {
-      setErrorText("Waktu edit komentar sudah habis (maksimal 5 menit).");
-      return;
-    }
-    setErrorText(null);
-    setEditingId(item.id);
-    setEditMessage(item.message);
-  };
-
-  const handleCancelEdit = () => {
-    setEditingId(null);
-    setEditMessage("");
-  };
-
-  const handleSaveEdit = async (item: ProjectComment) => {
-    if (savingEditId) return;
-    const currentNow = Date.now();
-    setNowMs(currentNow);
-
-    if (!canEditComment(item, visitorId, currentNow)) {
-      setErrorText("Waktu edit komentar sudah habis (maksimal 5 menit).");
-      setEditingId(null);
-      setEditMessage("");
-      return;
-    }
-
-    const nextText = editMessage.trim();
-    if (!nextText) {
-      setErrorText("Isi komentar tidak boleh kosong.");
-      return;
-    }
-
-    const foundBanned = findBannedWord(nextText);
-    if (foundBanned) {
-      setErrorText(`Kata "${foundBanned}" tidak diperbolehkan.`);
-      return;
-    }
-
-    setSavingEditId(item.id);
-    setErrorText(null);
-
-    try {
-      const editedIso = new Date().toISOString();
-      const { data, error } = await supabase
-        .from("project_comments")
-        .update({
-          message: nextText,
-          updated_at: editedIso,
-          edited: true,
-        })
-        .eq("id", item.id)
-        .eq("visitor_id", visitorId)
-        .select("id, project_id, visitor_id, author_name, message, created_at, updated_at, edited");
-
-      if (error) {
-        console.error("Supabase update error:", error.message, error.code, error.details);
-        throw new Error(error.message || "Gagal menyimpan perubahan");
-      }
-
-      const updatedRows = Array.isArray(data) ? (data as ProjectComment[]) : [];
-      if (updatedRows.length === 0) {
-        setErrorText("Komentar tidak dapat diperbarui.");
-        setEditingId(null);
-        setEditMessage("");
-        return;
-      }
-
-      const updatedRow = updatedRows[0];
-      setComments((prev) =>
-        prev.map((row) =>
-          row.id === item.id
-            ? {
-                ...updatedRow,
-                author_name: sanitizeBannedWords(updatedRow.author_name || "Anonim"),
-                message: sanitizeBannedWords(updatedRow.message || nextText),
-              }
-            : row
-        )
-      );
-      setEditingId(null);
-      setEditMessage("");
-    } catch (err) {
-      console.error("Update comment error:", err);
-      setErrorText("Gagal menyimpan perubahan komentar.");
-    } finally {
-      setSavingEditId(null);
-    }
-  };
-
-  const handleDeleteComment = async (item: ProjectComment) => {
-    if (deletingId || !isCommentOwner(item, visitorId)) return;
-
-    setDeletingId(item.id);
-    setErrorText(null);
-
-    try {
-      const { error } = await supabase
-        .from("project_comments")
-        .delete()
-        .eq("id", item.id)
-        .eq("visitor_id", visitorId);
-
-      if (error) {
-        console.error("Supabase delete error:", error.message, error.code, error.details);
-        throw new Error(error.message || "Gagal menghapus komentar");
-      }
-
-      setComments((prev) => prev.filter((row) => row.id !== item.id));
-      if (editingId === item.id) {
-        setEditingId(null);
-        setEditMessage("");
-      }
-    } catch (err) {
-      console.error("Delete comment error:", err);
-      setErrorText("Gagal menghapus komentar.");
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
-  const overlay =
-    mounted && open
-      ? createPortal(
-          <div
-            className={styles.commentFullscreen}
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Komentar ${projectTitle}`}
-            onClick={handleClose}
-          >
-            <div
-              className={styles.commentSheetBox}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <header className={styles.commentTopBar}>
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  aria-label="Kembali"
-                  className={styles.commentBackBtn}
-                >
-                  ←
-                </button>
-
-                <div className={styles.commentTopTitles}>
-                  <div className={styles.commentTopTitle}>
-                    {comments.length > 0 ? `Komentar ${comments.length}` : "Komentar"}
-                  </div>
-                  <div className={styles.commentTopSubtitle}>
-                    {projectTitle}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  aria-label="Tutup"
-                  className={styles.commentCloseIconBtn}
-                >
-                  ×
-                </button>
-              </header>
-
-              <div className={styles.commentScrollBody}>
-                <div className={styles.commentInnerColumn}>
-                  {errorText && (
-                    <div className={styles.commentErrorBanner}>
-                      {errorText}
-                    </div>
-                  )}
-
-                  {loadingComments ? (
-                    <div className={styles.commentCenterMsg}>
-                      Memuat komentar...
-                    </div>
-                  ) : comments.length === 0 ? (
-                    <div className={styles.commentCenterMsg}>
-                      Belum ada komentar.
-                    </div>
-                  ) : (
-                    comments.map((item) => {
-                      const owned = isCommentOwner(item, visitorId);
-                      const editable = canEditComment(item, visitorId, nowMs);
-                      const isEditing = editingId === item.id && editable;
-
-                      return (
-                        <div key={item.id} className={styles.commentFeedItem}>
-                          <div className={styles.commentFeedAvatar}>
-                            {(item.author_name || "A").trim().charAt(0).toUpperCase()}
-                          </div>
-
-                          <div className={styles.commentFeedContent}>
-                            <div className={styles.commentFeedHeader}>
-                              <div className={styles.commentFeedAuthorGroup}>
-                                <span className={styles.commentFeedAuthor}>
-                                  {item.author_name || "Anonim"}
-                                </span>
-                                {item.edited && (
-                                  <span className={styles.commentFeedEdited}>
-                                    telah di edit
-                                  </span>
-                                )}
-                              </div>
-                              <span className={styles.commentFeedDate}>
-                                {formatCommentDate(item.created_at)}
-                              </span>
-                            </div>
-
-                            {isEditing ? (
-                              <div className={styles.commentInlineEditCard}>
-                                <div className={styles.commentInlineEditTop}>
-                                  <span>Editing comment</span>
-                                  <button
-                                    type="button"
-                                    onClick={handleCancelEdit}
-                                    aria-label="Batal edit"
-                                    className={styles.commentInlineCancelX}
-                                  >
-                                    ×
-                                  </button>
-                                </div>
-                                <div className={styles.commentInlineEditRow}>
-                                  <input
-                                    type="text"
-                                    maxLength={500}
-                                    value={editMessage}
-                                    onChange={(e) => setEditMessage(e.target.value)}
-                                    onKeyDown={(e) => {
-                                      if (e.key === "Enter") {
-                                        e.preventDefault();
-                                        handleSaveEdit(item);
-                                      }
-                                    }}
-                                    className={styles.commentInlineEditInput}
-                                  />
-                                  <button
-                                    type="button"
-                                    disabled={savingEditId === item.id || !editMessage.trim()}
-                                    onClick={() => handleSaveEdit(item)}
-                                    aria-label="Simpan edit"
-                                    className={styles.commentInlineConfirmBtn}
-                                  >
-                                    {savingEditId === item.id ? "…" : "✓"}
-                                  </button>
-                                </div>
-                              </div>
-                            ) : (
-                              <>
-                                <p className={styles.commentFeedMessage}>
-                                  {item.message}
-                                </p>
-
-                                {(editable || owned) && (
-                                  <div className={styles.commentFeedActions}>
-                                    {editable && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleStartEdit(item)}
-                                        className={styles.commentFeedEditBtn}
-                                      >
-                                        Edit ({formatRemainingEditTime(item.created_at, nowMs)})
-                                      </button>
-                                    )}
-                                    {owned && (
-                                      <button
-                                        type="button"
-                                        disabled={deletingId === item.id}
-                                        onClick={() => handleDeleteComment(item)}
-                                        className={styles.commentFeedDeleteBtn}
-                                      >
-                                        {deletingId === item.id ? "Menghapus..." : "Hapus"}
-                                      </button>
-                                    )}
-                                  </div>
-                                )}
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-
-              {canAddComment && (
-                <form
-                  onSubmit={handleCreateComment}
-                  className={styles.commentBottomBar}
-                >
-                  <div className={styles.commentBottomInner}>
-                    <input
-                      type="text"
-                      placeholder="Nama (opsional)"
-                      maxLength={40}
-                      value={authorName}
-                      onChange={(e) => setAuthorName(e.target.value)}
-                      aria-label="Nama"
-                      className={styles.commentBottomName}
-                    />
-                    <div className={styles.commentBottomInputRow}>
-                      <input
-                        type="text"
-                        placeholder="Add a comment..."
-                        maxLength={500}
-                        value={message}
-                        onChange={(e) => setMessage(e.target.value)}
-                        aria-label="Tulis komentar"
-                        className={styles.commentBottomField}
-                      />
-                      <button
-                        type="submit"
-                        disabled={submitting || !message.trim()}
-                        className={styles.commentBottomSend}
-                      >
-                        {submitting ? "..." : "Kirim"}
-                      </button>
-                    </div>
-                  </div>
-                </form>
-              )}
-            </div>
-          </div>,
-          document.body
-        )
-      : null;
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={handleOpen}
-        className={styles.projectReadButton}
-      >
-        {loadingComments ? "Komentar" : buttonText}
-      </button>
-      {overlay}
-    </>
-  );
-}
-
 function ProjectCard({
   project,
   reactionTotal,
@@ -1233,7 +618,7 @@ function ProjectCard({
                   onClick={() => goToSlide(activeIndex - 1)}
                   aria-label="Previous media"
                 >
-                  &#8592;
+                  <IoIosArrowBack size="1.4rem" />
                 </button>
 
                 <button
@@ -1242,7 +627,7 @@ function ProjectCard({
                   onClick={() => goToSlide(activeIndex + 1)}
                   aria-label="Next media"
                 >
-                  &#8594;
+                  <IoIosArrowForward size="1.4rem" />
                 </button>
 
                 <div className={styles.mediaDots} aria-hidden="true">
@@ -1387,13 +772,6 @@ function ProjectCard({
                 {project.buttonText || "Kunjungi"} <span>↗</span>
               </a>
             )}
-
-            <ProjectCommentScreen
-              projectId={project.id}
-              projectTitle={project.title}
-              canAddComment={project.comment}
-              visitorId={visitorId}
-            />
           </div>
 
           <span className={styles.projectId}>
@@ -1404,6 +782,8 @@ function ProjectCard({
         <Reaction
           projectId={project.id}
           title={project.title}
+          canAddComment={project.comment}
+          commentVisitorId={visitorId}
         />
       </div>
     </article>
