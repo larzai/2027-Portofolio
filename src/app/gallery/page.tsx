@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import GalleryClient from "./GalleryClient";
 
+export const dynamic = "force-dynamic";
+
 const PROJECT_URL = "https://cdn.rifaldo.my.id/gallery/data.json";
 const SITE_URL = "https://www.rifaldo.my.id";
 
@@ -102,7 +104,6 @@ function getFirstImage(
     return firstImage.url;
   }
 
-  // Fallback jika tipe kosong/berbeda tetapi URL memakai ekstensi gambar
   const firstImageByExt = project.media.find(
     (m) =>
       m.type !== "video" &&
@@ -113,7 +114,6 @@ function getFirstImage(
     return firstImageByExt.url;
   }
 
-  // Jika hanya ada video (tanpa gambar sama sekali), kembalikan undefined
   return undefined;
 }
 
@@ -133,11 +133,15 @@ export async function generateMetadata({
       metadataBase: new URL(SITE_URL),
       title: defaultTitle,
       description: defaultDescription,
+      alternates: {
+        canonical: "/gallery",
+      },
       openGraph: {
         title: defaultTitle,
         description: defaultDescription,
         url: "/gallery",
         siteName: "Rifaldo Saputra Portofolio",
+        locale: "id_ID",
         type: "website",
       },
       twitter: {
@@ -152,15 +156,20 @@ export async function generateMetadata({
 
   if (!project) {
     const notFoundTitle = `Project (${id}) — Rifaldo Saputra`;
+    const notFoundPath = `/gallery?id=${encodeURIComponent(id)}`;
     return {
       metadataBase: new URL(SITE_URL),
       title: notFoundTitle,
       description: defaultDescription,
+      alternates: {
+        canonical: notFoundPath,
+      },
       openGraph: {
         title: notFoundTitle,
         description: defaultDescription,
-        url: `/gallery?id=${encodeURIComponent(id)}`,
+        url: notFoundPath,
         siteName: "Rifaldo Saputra Portofolio",
+        locale: "id_ID",
         type: "website",
       },
       twitter: {
@@ -183,11 +192,15 @@ export async function generateMetadata({
     metadataBase: new URL(SITE_URL),
     title,
     description,
+    alternates: {
+      canonical: canonicalPath,
+    },
     openGraph: {
       title,
       description,
       url: canonicalPath,
       siteName: "Rifaldo Saputra Portofolio",
+      locale: "id_ID",
       type: "article",
       ...(ogImage ? { images: [ogImage] } : {}),
     },
