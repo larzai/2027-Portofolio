@@ -95,7 +95,6 @@ function getFirstImage(
     return undefined;
   }
 
-  // Ambil elemen pertama yang bertipe "image" (walaupun ada video atau banyak image lain)
   const firstImage = project.media.find(
     (m) => m.type === "image" && isHttpUrl(m.url)
   );
