@@ -12,5 +12,11 @@
       "name": "RIFALDO SAPUTRA",
       "scrolldown": "Scroll Down"
     }
+  },
+
+  "other": {
+    "notFound": {
+      "mess": "Not Found"
+    }
   }
 }
