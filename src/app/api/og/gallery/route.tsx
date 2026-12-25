@@ -1,8 +1,13 @@
 import { ImageResponse } from "next/og";
 
 const PROJECT_URL = "https://cdn.rifaldo.my.id/gallery/data.json";
+const MAX_OG_BYTES = 400 * 1024;
 
 export async function GET() {
+  const headers = {
+    "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600",
+  };
+
   try {
     const response = await fetch(PROJECT_URL, {
       cache: "no-store",
@@ -15,7 +20,7 @@ export async function GET() {
     const data = await response.json();
     const total = Array.isArray(data) ? data.length : 0;
 
-    return new ImageResponse(
+    const imageResponse = new ImageResponse(
       (
         <div
           style={{
@@ -177,8 +182,23 @@ export async function GET() {
       {
         width: 1200,
         height: 630,
+        headers,
       }
     );
+
+    const buffer = Buffer.from(await imageResponse.arrayBuffer());
+    if (buffer.byteLength > MAX_OG_BYTES) {
+      return new Response("OG image exceeds 400KB limit", { status: 500 });
+    }
+
+    return new Response(buffer, {
+      status: 200,
+      headers: {
+        "Content-Type": "image/png",
+        "Content-Length": String(buffer.byteLength),
+        ...headers,
+      },
+    });
   } catch (error) {
     console.error("Gallery OG Error:", error);
 
@@ -202,6 +222,7 @@ export async function GET() {
       {
         width: 1200,
         height: 630,
+        headers,
       }
     );
   }
