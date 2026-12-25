@@ -17,6 +17,7 @@ interface RawProject {
   title?: unknown;
   description?: unknown;
   media?: unknown;
+  "image-ori"?: unknown;
 }
 
 interface PageProps {
@@ -35,21 +36,12 @@ function isHttpUrl(value: unknown): value is string {
   }
 }
 
-function toOptimizedOgImageUrl(rawUrl: string | undefined): string | undefined {
-  if (!rawUrl || !isHttpUrl(rawUrl)) return undefined;
-  const params = new URLSearchParams({
-    url: rawUrl.trim(),
-    w: "1200",
-    q: "75",
-  });
-  return `${SITE_URL}/_next/image?${params.toString()}`;
-}
-
 async function getProjectById(id?: string): Promise<{
   id: string;
   title: string;
   description: string;
   media: Array<{ type: string; url: string }>;
+  imageOri: string[];
 } | null> {
   const cleanId = typeof id === "string" ? id.trim() : "";
   if (!cleanId) return null;
@@ -85,12 +77,22 @@ async function getProjectById(id?: string): Promise<{
         }
       }
 
+      const imageOriList: string[] = [];
+      if (Array.isArray(item["image-ori"])) {
+        for (const imgUrl of item["image-ori"]) {
+          if (isHttpUrl(imgUrl)) {
+            imageOriList.push(imgUrl.trim());
+          }
+        }
+      }
+
       return {
         id: itemId,
         title: typeof item.title === "string" ? item.title.trim() : "",
         description:
           typeof item.description === "string" ? item.description.trim() : "",
         media: mediaList,
+        imageOri: imageOriList,
       };
     }
 
@@ -101,30 +103,37 @@ async function getProjectById(id?: string): Promise<{
 }
 
 function getFirstImage(
-  project: { media: Array<{ type: string; url: string }> } | null
-): string | undefined {
-  if (!project || !Array.isArray(project.media) || project.media.length === 0) {
-    return undefined;
+  project: {
+    media: Array<{ type: string; url: string }>;
+    imageOri: string[];
+  } | null
+): string {
+  if (!project) return FALLBACK_OG_IMAGE;
+
+  if (Array.isArray(project.media) && project.media.length > 0) {
+    const firstImage = project.media.find(
+      (m) => m.type === "image" && isHttpUrl(m.url)
+    );
+    if (firstImage) {
+      return firstImage.url;
+    }
+
+    const firstImageByExt = project.media.find(
+      (m) =>
+        m.type !== "video" &&
+        isHttpUrl(m.url) &&
+        /\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i.test(m.url)
+    );
+    if (firstImageByExt) {
+      return firstImageByExt.url;
+    }
   }
 
-  const firstImage = project.media.find(
-    (m) => m.type === "image" && isHttpUrl(m.url)
-  );
-  if (firstImage) {
-    return firstImage.url;
+  if (Array.isArray(project.imageOri) && project.imageOri.length > 0) {
+    return project.imageOri[0];
   }
 
-  const firstImageByExt = project.media.find(
-    (m) =>
-      m.type !== "video" &&
-      isHttpUrl(m.url) &&
-      /\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i.test(m.url)
-  );
-  if (firstImageByExt) {
-    return firstImageByExt.url;
-  }
-
-  return undefined;
+  return FALLBACK_OG_IMAGE;
 }
 
 export async function generateMetadata({
@@ -138,7 +147,6 @@ export async function generateMetadata({
   const defaultDescription =
     "©Rifaldo Saputra Portofolio — Kumpulan project, karya, dan eksplorasi.";
 
-  // Tanpa parameter ?id -> pakai OG image dinamis /api/og/gallery
   if (!id) {
     return {
       metadataBase: new URL(SITE_URL),
@@ -167,7 +175,6 @@ export async function generateMetadata({
 
   const project = await getProjectById(id);
 
-  // Project tidak ditemukan
   if (!project) {
     const notFoundTitle = `Project (${id}) — Rifaldo Saputra`;
     const notFoundPath = `/gallery?id=${encodeURIComponent(id)}`;
@@ -196,16 +203,12 @@ export async function generateMetadata({
     };
   }
 
-  // Dengan parameter ?id dan project ditemukan -> pakai foto dari project
   const title = project.title || defaultTitle;
   const projectDesc = project.description || "";
   const description = projectDesc
     ? `©Rifaldo Saputra Portofolio — ${projectDesc}`
     : defaultDescription;
-  const rawImage = getFirstImage(project);
-  const ogImage = rawImage
-    ? toOptimizedOgImageUrl(rawImage) || FALLBACK_OG_IMAGE
-    : FALLBACK_OG_IMAGE;
+  const ogImage = getFirstImage(project);
   const canonicalPath = `/gallery?id=${encodeURIComponent(project.id)}`;
 
   return {
@@ -222,7 +225,12 @@ export async function generateMetadata({
       siteName: "Rifaldo Saputra Portofolio",
       locale: "id_ID",
       type: "article",
-      images: [ogImage],
+      images: [
+        {
+          url: ogImage,
+          alt: title,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",

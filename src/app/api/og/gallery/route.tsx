@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 
 const PROJECT_URL = "https://cdn.rifaldo.my.id/gallery/data.json";
 const BG_IMAGE_URL = "https://www.rifaldo.my.id/assets/og-gallery-bg.png";
-const LOCAL_BG_RELATIVE = "/public/assets/og-gallery-bg.png";
+const LOCAL_BG_RELATIVE = "public/assets/og-gallery-bg.png";
 const MAX_OG_BYTES = 400 * 1024;
 
 interface MediaItem {
@@ -100,7 +100,7 @@ async function resolveBackgroundSrc(): Promise<string> {
   }
 }
 
-function truncate(text: string, max = 34): string {
+function truncate(text: string, max = 32): string {
   if (!text) return "-";
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
@@ -181,17 +181,14 @@ export async function GET() {
             width: "1200px",
             height: "630px",
             display: "flex",
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            padding: "46px 54px",
+            position: "relative",
+            overflow: "hidden",
             background: "#f4f7f8",
             color: "#1e293b",
             fontFamily: "sans-serif",
-            position: "relative",
-            overflow: "hidden",
           }}
         >
+          {/* Background murni full 1200x630 tanpa padding atau pengaruh layout */}
           {options.includeBg && (
             <img
               src={bgSrc}
@@ -200,7 +197,8 @@ export async function GET() {
               height={630}
               style={{
                 position: "absolute",
-                inset: 0,
+                top: 0,
+                left: 0,
                 width: "1200px",
                 height: "630px",
                 objectFit: "cover",
@@ -208,288 +206,318 @@ export async function GET() {
             />
           )}
 
-          {/* Kolom Kiri */}
+          {/* Layer konten utama */}
           <div
             style={{
+              width: "1200px",
+              height: "630px",
               display: "flex",
-              flexDirection: "column",
+              flexDirection: "row",
               justifyContent: "space-between",
-              width: "600px",
-              height: "100%",
-              paddingRight: "20px",
+              alignItems: "center",
+              padding: "42px 52px",
               position: "relative",
               zIndex: 1,
             }}
           >
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "10px",
-                  marginBottom: "8px",
-                }}
-              >
+            {/* Kolom Kiri */}
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                width: "605px",
+                height: "100%",
+                paddingRight: "20px",
+              }}
+            >
+              {/* Header & Judul */}
+              <div style={{ display: "flex", flexDirection: "column" }}>
                 <span
                   style={{
                     fontSize: "14px",
                     fontWeight: 700,
                     letterSpacing: "3px",
                     color: "#334155",
+                    marginBottom: "6px",
                   }}
                 >
                   RIFALDO SAPUTRA
                 </span>
-                <span style={{ color: "#64748b", fontSize: "14px" }}>•</span>
+
                 <span
                   style={{
-                    fontSize: "13px",
+                    fontSize: "78px",
+                    fontWeight: 800,
+                    letterSpacing: "-4px",
+                    lineHeight: 0.95,
+                    color: "#1e293b",
+                  }}
+                >
+                  GALLERY.
+                </span>
+
+                <span
+                  style={{
+                    fontSize: "17px",
+                    color: "#334155",
+                    marginTop: "8px",
+                  }}
+                >
+                  Kumpulan karya, desain, tulisan, & eksplorasi kreatif.
+                </span>
+              </div>
+
+              {/* Kartu Terpopuler #1, Terbaru #1, lalu Collection di bawahnya */}
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                }}
+              >
+                {/* Terpopuler #1 */}
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    background: "rgba(255, 255, 255, 0.92)",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "15px",
+                    padding: "12px 18px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "3px",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        letterSpacing: "1.5px",
+                        color: "#92400e",
+                      }}
+                    >
+                      TERPOPULER #1
+                    </span>
+                    <span style={{ fontSize: "12px", fontWeight: 600, color: "#475569" }}>
+                      {popularScore > 0 ? `${popularScore} interaksi` : "Unggulan"}
+                    </span>
+                  </div>
+                  <span style={{ fontSize: "20px", fontWeight: 700, color: "#1e293b" }}>
+                    {truncate(popularProject?.title || "Belum ada data", 32)}
+                  </span>
+                </div>
+
+                {/* Terbaru #1 */}
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    background: "rgba(255, 255, 255, 0.92)",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "15px",
+                    padding: "12px 18px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "3px",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        letterSpacing: "1.5px",
+                        color: "#115e59",
+                      }}
+                    >
+                      TERBARU #1
+                    </span>
+                    <span style={{ fontSize: "12px", fontWeight: 600, color: "#475569" }}>
+                      {latestProject?.date || "-"}
+                    </span>
+                  </div>
+                  <span style={{ fontSize: "20px", fontWeight: 700, color: "#1e293b" }}>
+                    {truncate(latestProject?.title || "Belum ada data", 32)}
+                  </span>
+                </div>
+
+                {/* Collection di bawah Terpopuler & Terbaru dengan ukuran tegas */}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    background: "rgba(255, 255, 255, 0.94)",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: "15px",
+                    padding: "12px 18px",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      letterSpacing: "1.5px",
+                      color: "#334155",
+                    }}
+                  >
+                    TOTAL COLLECTION
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "28px",
+                      fontWeight: 800,
+                      letterSpacing: "-0.5px",
+                      color: "#1e293b",
+                    }}
+                  >
+                    {total} WORKS
+                  </span>
+                </div>
+              </div>
+
+              <span style={{ fontSize: "14px", fontWeight: 600, color: "#334155" }}>
+                www.rifaldo.my.id/gallery
+              </span>
+            </div>
+
+            {/* Kolom Kanan: 2 Box Rasio 3:4 (Terpopuler & Terbaru) */}
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "flex-end",
+                gap: "18px",
+              }}
+            >
+              {/* Box 3:4 Terpopuler */}
+              <div
+                style={{
+                  display: "flex",
+                  position: "relative",
+                  width: `${boxW}px`,
+                  height: `${boxH}px`,
+                  borderRadius: "18px",
+                  overflow: "hidden",
+                  background: "rgba(255, 255, 255, 0.88)",
+                  border: "1px solid #cbd5e1",
+                }}
+              >
+                {options.includePreviews && popularImage ? (
+                  <img
+                    src={popularImage}
+                    alt={popularProject?.title || "Terpopuler"}
+                    width={boxW}
+                    height={boxH}
+                    style={{
+                      width: `${boxW}px`,
+                      height: `${boxH}px`,
+                      objectFit: "cover",
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      width: "100%",
+                      height: "100%",
+                      color: "#334155",
+                      fontSize: "15px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    Terpopuler
+                  </div>
+                )}
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "10px",
+                    left: "10px",
+                    display: "flex",
+                    background: "rgba(255, 255, 255, 0.94)",
+                    color: "#1e293b",
+                    padding: "5px 10px",
+                    borderRadius: "999px",
+                    fontSize: "11px",
                     fontWeight: 700,
-                    letterSpacing: "2px",
-                    color: "#334155",
                   }}
                 >
-                  {total} WORKS
-                </span>
+                  TERPOPULER
+                </div>
               </div>
 
-              <span
-                style={{
-                  fontSize: "82px",
-                  fontWeight: 800,
-                  letterSpacing: "-4px",
-                  lineHeight: 0.95,
-                  color: "#1e293b",
-                }}
-              >
-                GALLERY.
-              </span>
-
-              <span
-                style={{
-                  fontSize: "18px",
-                  color: "#334155",
-                  marginTop: "10px",
-                }}
-              >
-                Kumpulan karya, desain, tulisan, & eksplorasi kreatif.
-              </span>
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "12px",
-              }}
-            >
+              {/* Box 3:4 Terbaru */}
               <div
                 style={{
                   display: "flex",
-                  flexDirection: "column",
-                  background: "rgba(255, 255, 255, 0.92)",
+                  position: "relative",
+                  width: `${boxW}px`,
+                  height: `${boxH}px`,
+                  borderRadius: "18px",
+                  overflow: "hidden",
+                  background: "rgba(255, 255, 255, 0.88)",
                   border: "1px solid #cbd5e1",
-                  borderRadius: "16px",
-                  padding: "14px 18px",
                 }}
               >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    marginBottom: "4px",
-                  }}
-                >
-                  <span
+                {options.includePreviews && latestImage ? (
+                  <img
+                    src={latestImage}
+                    alt={latestProject?.title || "Terbaru"}
+                    width={boxW}
+                    height={boxH}
                     style={{
-                      fontSize: "12px",
-                      fontWeight: 700,
-                      letterSpacing: "1.5px",
-                      color: "#92400e",
+                      width: `${boxW}px`,
+                      height: `${boxH}px`,
+                      objectFit: "cover",
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      width: "100%",
+                      height: "100%",
+                      color: "#334155",
+                      fontSize: "15px",
+                      fontWeight: 600,
                     }}
                   >
-                    TERPOPULER #1
-                  </span>
-                  <span style={{ fontSize: "12px", fontWeight: 600, color: "#475569" }}>
-                    {popularScore > 0 ? `${popularScore} interaksi` : "Unggulan"}
-                  </span>
-                </div>
-                <span style={{ fontSize: "21px", fontWeight: 700, color: "#1e293b" }}>
-                  {truncate(popularProject?.title || "Belum ada data", 34)}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  background: "rgba(255, 255, 255, 0.92)",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: "16px",
-                  padding: "14px 18px",
-                }}
-              >
+                    Terbaru
+                  </div>
+                )}
                 <div
                   style={{
+                    position: "absolute",
+                    top: "10px",
+                    left: "10px",
                     display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    marginBottom: "4px",
+                    background: "rgba(255, 255, 255, 0.94)",
+                    color: "#1e293b",
+                    padding: "5px 10px",
+                    borderRadius: "999px",
+                    fontSize: "11px",
+                    fontWeight: 700,
                   }}
                 >
-                  <span
-                    style={{
-                      fontSize: "12px",
-                      fontWeight: 700,
-                      letterSpacing: "1.5px",
-                      color: "#115e59",
-                    }}
-                  >
-                    TERBARU #1
-                  </span>
-                  <span style={{ fontSize: "12px", fontWeight: 600, color: "#475569" }}>
-                    {latestProject?.date || "-"}
-                  </span>
+                  TERBARU
                 </div>
-                <span style={{ fontSize: "21px", fontWeight: 700, color: "#1e293b" }}>
-                  {truncate(latestProject?.title || "Belum ada data", 34)}
-                </span>
-              </div>
-            </div>
-
-            <span style={{ fontSize: "14px", fontWeight: 600, color: "#334155" }}>
-              www.rifaldo.my.id/gallery
-            </span>
-          </div>
-
-          {/* Kolom Kanan: 2 Box Rasio 3:4 (Terpopuler & Terbaru) */}
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "flex-end",
-              gap: "18px",
-              position: "relative",
-              zIndex: 1,
-            }}
-          >
-            {/* Box 3:4 Terpopuler */}
-            <div
-              style={{
-                display: "flex",
-                position: "relative",
-                width: `${boxW}px`,
-                height: `${boxH}px`,
-                borderRadius: "18px",
-                overflow: "hidden",
-                background: "rgba(255, 255, 255, 0.88)",
-                border: "1px solid #cbd5e1",
-              }}
-            >
-              {options.includePreviews && popularImage ? (
-                <img
-                  src={popularImage}
-                  alt={popularProject?.title || "Terpopuler"}
-                  width={boxW}
-                  height={boxH}
-                  style={{
-                    width: `${boxW}px`,
-                    height: `${boxH}px`,
-                    objectFit: "cover",
-                  }}
-                />
-              ) : (
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: "100%",
-                    height: "100%",
-                    color: "#334155",
-                    fontSize: "15px",
-                    fontWeight: 600,
-                  }}
-                >
-                  Terpopuler
-                </div>
-              )}
-              <div
-                style={{
-                  position: "absolute",
-                  top: "10px",
-                  left: "10px",
-                  display: "flex",
-                  background: "rgba(255, 255, 255, 0.94)",
-                  color: "#1e293b",
-                  padding: "5px 10px",
-                  borderRadius: "999px",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                }}
-              >
-                TERPOPULER
-              </div>
-            </div>
-
-            {/* Box 3:4 Terbaru */}
-            <div
-              style={{
-                display: "flex",
-                position: "relative",
-                width: `${boxW}px`,
-                height: `${boxH}px`,
-                borderRadius: "18px",
-                overflow: "hidden",
-                background: "rgba(255, 255, 255, 0.88)",
-                border: "1px solid #cbd5e1",
-              }}
-            >
-              {options.includePreviews && latestImage ? (
-                <img
-                  src={latestImage}
-                  alt={latestProject?.title || "Terbaru"}
-                  width={boxW}
-                  height={boxH}
-                  style={{
-                    width: `${boxW}px`,
-                    height: `${boxH}px`,
-                    objectFit: "cover",
-                  }}
-                />
-              ) : (
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: "100%",
-                    height: "100%",
-                    color: "#334155",
-                    fontSize: "15px",
-                    fontWeight: 600,
-                  }}
-                >
-                  Terbaru
-                </div>
-              )}
-              <div
-                style={{
-                  position: "absolute",
-                  top: "10px",
-                  left: "10px",
-                  display: "flex",
-                  background: "rgba(255, 255, 255, 0.94)",
-                  color: "#1e293b",
-                  padding: "5px 10px",
-                  borderRadius: "999px",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                }}
-              >
-                TERBARU
               </div>
             </div>
           </div>
