@@ -223,6 +223,16 @@ const MONTH_MAP: Record<string, number> = {
   december: 11,
 };
 
+function normalizeTypeKey(value: string): string {
+  return value.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function formatTypeOptionLabel(raw: string): string {
+  const cleaned = raw.trim().replace(/\s+/g, " ");
+  if (!cleaned) return "";
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
 function getOrCreateVisitorId(): string {
   if (typeof window === "undefined") return "";
   try {
@@ -879,7 +889,9 @@ function GalleryContent() {
 
   const initialId = (searchParams.get("id") || "").trim();
   const initialSearch = searchParams.get("search") || "";
-  const initialCategory = searchParams.get("category") || "all";
+  const initialCategory = searchParams.get("category")
+    ? normalizeTypeKey(searchParams.get("category") || "") || "all"
+    : "all";
   const initialStatus = searchParams.get("status") || "all";
   const initialPreset = parsePresetParam(searchParams.get("filter"));
   const initialSort =
@@ -1113,13 +1125,15 @@ function GalleryContent() {
   }, [projects.length, sortBy, presetFilter]);
 
   const categories = useMemo(() => {
-    const set = new Set<string>();
+    const map = new Map<string, string>();
     projects.forEach((project) => {
-      if (project.type) {
-        set.add(project.type);
+      const key = normalizeTypeKey(project.type);
+      if (!key) return;
+      if (!map.has(key)) {
+        map.set(key, formatTypeOptionLabel(project.type));
       }
     });
-    return Array.from(set);
+    return Array.from(map.entries());
   }, [projects]);
 
   const statuses = useMemo(() => {
@@ -1143,7 +1157,7 @@ function GalleryContent() {
 
     const matched = projects.filter((project) => {
       const matchesCategory =
-        category === "all" || project.type === category;
+        category === "all" || normalizeTypeKey(project.type) === category;
 
       const matchesStatus =
         statusFilter === "all" || project.status === statusFilter;
@@ -1419,9 +1433,9 @@ function GalleryContent() {
                     >
                       <option value="all">{g.toolbar.categoryAll}</option>
 
-                      {categories.map((value) => (
-                        <option value={value} key={value}>
-                          {value}
+                      {categories.map(([key, label]) => (
+                        <option value={key} key={key}>
+                          {label}
                         </option>
                       ))}
                     </select>
