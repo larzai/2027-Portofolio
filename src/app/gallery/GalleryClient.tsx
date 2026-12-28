@@ -87,14 +87,10 @@ interface GalleryTranslations {
     categoryAll: string;
     statusLabel: string;
     statusAll: string;
-    statusCompleted: string;
-    statusInProgress: string;
     filterLabel: string;
     filterDefault: string;
     filterLatest: string;
     filterPopular: string;
-    filterCompleted: string;
-    filterInProgress: string;
     filterHasMedia: string;
     filterAwarded: string;
     sortLabel: string;
@@ -147,13 +143,10 @@ interface LangDictionary {
 }
 
 type SortOption = "newest" | "popular" | "oldest";
-type StatusFilter = "all" | "completed" | "in-progress";
 type PresetFilter =
   | "all"
   | "latest"
   | "popular"
-  | "completed"
-  | "in-progress"
   | "has-media"
   | "awarded";
 
@@ -255,60 +248,16 @@ function parseSortParam(value: string | null): SortOption {
   return "newest";
 }
 
-function parseStatusParam(value: string | null): StatusFilter {
-  if (value === "completed" || value === "in-progress") {
-    return value;
-  }
-  return "all";
-}
-
 function parsePresetParam(value: string | null): PresetFilter {
   if (
     value === "latest" ||
     value === "popular" ||
-    value === "completed" ||
-    value === "in-progress" ||
     value === "has-media" ||
     value === "awarded"
   ) {
     return value;
   }
   return "all";
-}
-
-function canonicalCategoryKey(value: string) {
-  const cleaned = value
-    .trim()
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  if (!cleaned) return "";
-
-  if (
-    cleaned === "deisgn" ||
-    cleaned === "desain" ||
-    cleaned === "designs" ||
-    cleaned.startsWith("design")
-  ) {
-    return "design";
-  }
-
-  return cleaned;
-}
-
-function formatCategoryLabel(key: string, samples: string[]) {
-  if (key === "design") return "Desain";
-
-  const preferred =
-    samples.find((item) => /^[A-Z]/.test(item.trim())) || samples[0] || key;
-
-  return preferred
-    .trim()
-    .replace(/\s+/g, " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 function parseProjectDate(dateStr?: string): number {
@@ -388,21 +337,6 @@ function getComingSoonLabel(
   const rawDays = Math.ceil(diffMs / MS_PER_DAY);
   const displayDays = Math.max(MIN_COMING_SOON_DAYS, rawDays);
   return template.replace("{{days}}", String(displayDays));
-}
-
-function normalizeStatusKey(status?: string): StatusFilter | "other" {
-  if (!status || !status.trim()) return "other";
-  const cleaned = status.trim().toLowerCase().replace(/\s+/g, "-");
-  if (cleaned === "completed") return "completed";
-  if (
-    cleaned === "in-progress" ||
-    cleaned === "progress" ||
-    cleaned === "on-progress" ||
-    cleaned === "wip"
-  ) {
-    return "in-progress";
-  }
-  return "other";
 }
 
 function isValidUrl(value: unknown): value is string {
@@ -506,7 +440,7 @@ function normalizeProject(item: unknown): Project | null {
     title: data.title,
     description:
       typeof data.description === "string" ? data.description : "",
-    type: data.type.trim(),
+    type: data.type,
     date: typeof data.date === "string" ? data.date : "",
     media,
     comment: data.comment === true,
@@ -703,11 +637,6 @@ function ProjectCard({
     }
   };
 
-  const displayCategory = useMemo(() => {
-    const key = canonicalCategoryKey(project.type);
-    return key ? formatCategoryLabel(key, [project.type]) : project.type;
-  }, [project.type]);
-
   return (
     <article className={styles.projectCard}>
       <div className={styles.projectMediaWrapper}>
@@ -806,7 +735,7 @@ function ProjectCard({
       <div className={styles.projectContent}>
         <div className={styles.projectMeta}>
           <span className={styles.projectCategory}>
-            {displayCategory}
+            {project.type}
           </span>
 
           <div className={styles.projectMetaRight}>
@@ -845,7 +774,7 @@ function ProjectCard({
                 }`}
               >
                 <span />
-                {project.status.replace(/-/g, " ")}
+                {project.status}
               </span>
             )}
 
@@ -950,10 +879,8 @@ function GalleryContent() {
 
   const initialId = (searchParams.get("id") || "").trim();
   const initialSearch = searchParams.get("search") || "";
-  const initialCategory = searchParams.get("category")
-    ? canonicalCategoryKey(searchParams.get("category") || "") || "all"
-    : "all";
-  const initialStatus = parseStatusParam(searchParams.get("status"));
+  const initialCategory = searchParams.get("category") || "all";
+  const initialStatus = searchParams.get("status") || "all";
   const initialPreset = parsePresetParam(searchParams.get("filter"));
   const initialSort =
     initialPreset === "popular"
@@ -974,7 +901,7 @@ function GalleryContent() {
   const [projectIdParam, setProjectIdParam] = useState(initialId);
   const [search, setSearch] = useState(initialSearch);
   const [category, setCategory] = useState(initialCategory);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialStatus);
+  const [statusFilter, setStatusFilter] = useState<string>(initialStatus);
   const [presetFilter, setPresetFilter] = useState<PresetFilter>(initialPreset);
   const [sortBy, setSortBy] = useState<SortOption>(initialSort);
   const [visibleCount, setVisibleCount] = useState(INITIAL_LIMIT);
@@ -1027,7 +954,7 @@ function GalleryContent() {
       params.delete("category");
     }
 
-    if (statusFilter !== "all") {
+    if (statusFilter && statusFilter !== "all") {
       params.set("status", statusFilter);
     } else {
       params.delete("status");
@@ -1186,23 +1113,23 @@ function GalleryContent() {
   }, [projects.length, sortBy, presetFilter]);
 
   const categories = useMemo(() => {
-    const grouped = new Map<string, string[]>();
-
+    const set = new Set<string>();
     projects.forEach((project) => {
-      const key = canonicalCategoryKey(project.type);
-      if (!key) return;
-
-      const list = grouped.get(key) || [];
-      list.push(project.type.trim());
-      grouped.set(key, list);
+      if (project.type) {
+        set.add(project.type);
+      }
     });
+    return Array.from(set);
+  }, [projects]);
 
-    return Array.from(grouped.entries())
-      .map(
-        ([key, samples]) =>
-          [key, formatCategoryLabel(key, samples)] as [string, string]
-      )
-      .sort((a, b) => a[1].localeCompare(b[1]));
+  const statuses = useMemo(() => {
+    const set = new Set<string>();
+    projects.forEach((project) => {
+      if (project.status) {
+        set.add(project.status);
+      }
+    });
+    return Array.from(set);
   }, [projects]);
 
   const filteredProjects = useMemo(() => {
@@ -1216,21 +1143,15 @@ function GalleryContent() {
 
     const matched = projects.filter((project) => {
       const matchesCategory =
-        category === "all" ||
-        canonicalCategoryKey(project.type) === category;
+        category === "all" || project.type === category;
 
       const matchesStatus =
-        statusFilter === "all" ||
-        normalizeStatusKey(project.status) === statusFilter;
+        statusFilter === "all" || project.status === statusFilter;
 
       const matchesPreset =
         presetFilter === "all" ||
         presetFilter === "latest" ||
         presetFilter === "popular" ||
-        (presetFilter === "completed" &&
-          normalizeStatusKey(project.status) === "completed") ||
-        (presetFilter === "in-progress" &&
-          normalizeStatusKey(project.status) === "in-progress") ||
         (presetFilter === "has-media" && project.media.length > 0) ||
         (presetFilter === "awarded" && project.award.length > 0);
 
@@ -1302,7 +1223,7 @@ function GalleryContent() {
     setVisibleCount(INITIAL_LIMIT);
   };
 
-  const handleStatus = (value: StatusFilter) => {
+  const handleStatus = (value: string) => {
     setProjectIdParam("");
     setStatusFilter(value);
     setVisibleCount(INITIAL_LIMIT);
@@ -1315,10 +1236,6 @@ function GalleryContent() {
       setSortBy("popular");
     } else if (value === "latest") {
       setSortBy("newest");
-    } else if (value === "completed") {
-      setStatusFilter("completed");
-    } else if (value === "in-progress") {
-      setStatusFilter("in-progress");
     }
     setVisibleCount(INITIAL_LIMIT);
   };
@@ -1502,9 +1419,9 @@ function GalleryContent() {
                     >
                       <option value="all">{g.toolbar.categoryAll}</option>
 
-                      {categories.map(([value, label]) => (
+                      {categories.map((value) => (
                         <option value={value} key={value}>
-                          {label}
+                          {value}
                         </option>
                       ))}
                     </select>
@@ -1518,17 +1435,14 @@ function GalleryContent() {
                     <select
                       id="project-status"
                       value={statusFilter}
-                      onChange={(event) =>
-                        handleStatus(event.target.value as StatusFilter)
-                      }
+                      onChange={(event) => handleStatus(event.target.value)}
                     >
                       <option value="all">{g.toolbar.statusAll}</option>
-                      <option value="completed">
-                        {g.toolbar.statusCompleted}
-                      </option>
-                      <option value="in-progress">
-                        {g.toolbar.statusInProgress}
-                      </option>
+                      {statuses.map((value) => (
+                        <option value={value} key={value}>
+                          {value}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
@@ -1547,12 +1461,6 @@ function GalleryContent() {
                       <option value="all">{g.toolbar.filterDefault}</option>
                       <option value="latest">{g.toolbar.filterLatest}</option>
                       <option value="popular">{g.toolbar.filterPopular}</option>
-                      <option value="completed">
-                        {g.toolbar.filterCompleted}
-                      </option>
-                      <option value="in-progress">
-                        {g.toolbar.filterInProgress}
-                      </option>
                       <option value="has-media">
                         {g.toolbar.filterHasMedia}
                       </option>
