@@ -387,7 +387,7 @@ export async function GET() {
                 </div>
               </div>
 
-              <span style={{ fontSize: "14px", fontWeight: 600, color: "#334155" }}>
+              <span style={{ fontSize: "14px", fontWeight: 600, color: "#dfe1e5" }}>
                 www.rifaldo.my.id/gallery
               </span>
             </div>

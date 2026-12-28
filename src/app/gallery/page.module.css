@@ -576,6 +576,37 @@
   background: #f2f6f6;
 }
 
+.comingSoonBadge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, .45);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1b434b 0%, #2d6671 100%);
+  color: #ffffff;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .4px;
+  line-height: 1.2;
+  box-shadow: 0 6px 16px rgba(20, 44, 49, .24);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.comingSoonDot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #f3d263;
+  box-shadow: 0 0 0 3px rgba(243, 210, 99, .25);
+}
+
 .projectMedia {
   display: flex;
   width: 100%;

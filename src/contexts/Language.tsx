@@ -9,7 +9,7 @@ const translations = { en, id }
 const LangContext = createContext<any>(null)
 
 export function LangProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLang] = useState<"en" | "id">("en")
+  const [lang, setLang] = useState<"en" | "id">("id")
 
   const t = translations[lang]
 

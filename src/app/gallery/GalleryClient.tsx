@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import styles from "./page.module.css";
 
@@ -10,7 +11,9 @@ import Reaction from "@/components/Reaction";
 import { supabase } from "@/lib/supabase";
 import lyp from "@rifaldosaputra/lycaxia-popup";
 
-import { IoIosArrowForward, IoIosArrowBack } from "react-icons/io";
+import { IoIosArrowForward, IoIosArrowBack, IoLogoGithub } from "react-icons/io";
+import { FaWhatsapp, FaBookOpen } from "react-icons/fa";
+import { FaCode } from "react-icons/fa6";
 
 interface ImageFeatured {
   Image?: string;
@@ -59,6 +62,90 @@ interface Project {
   };
 }
 
+interface GalleryTranslations {
+  hero: {
+    title: string;
+    boatAlt: string;
+  };
+  featured: {
+    eyebrow: string;
+    title: string;
+    defaultAlt: string;
+  };
+  section: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    projectsUnit: string;
+    backButton: string;
+  };
+  toolbar: {
+    searchPlaceholder: string;
+    searchAriaLabel: string;
+    clearSearchAriaLabel: string;
+    categoryLabel: string;
+    categoryAll: string;
+    statusLabel: string;
+    statusAll: string;
+    statusCompleted: string;
+    statusInProgress: string;
+    filterLabel: string;
+    filterDefault: string;
+    filterLatest: string;
+    filterPopular: string;
+    filterCompleted: string;
+    filterInProgress: string;
+    filterHasMedia: string;
+    filterAwarded: string;
+    sortLabel: string;
+    sortNewest: string;
+    sortPopular: string;
+    sortOldest: string;
+  };
+  card: {
+    comingSoon: string;
+    noPreview: string;
+    zoomTitle: string;
+    videoAriaLabel: string;
+    imageAlt: string;
+    prevMediaAriaLabel: string;
+    nextMediaAriaLabel: string;
+    reactBadge: string;
+    techLabel: string;
+    awardsLabel: string;
+    viewAward: string;
+    awardAriaLabel: string;
+    readButton: string;
+    loadingReadButton: string;
+    readErrorMessage: string;
+    visitButton: string;
+  };
+  state: {
+    loadingAriaLabel: string;
+    errorTitle: string;
+    errorDescription: string;
+    retryButton: string;
+    emptyTitle: string;
+    emptyIdDescription: string;
+    emptyDefaultDescription: string;
+    emptyBackButton: string;
+    emptyResetButton: string;
+    showingSummary: string;
+    loadMoreButton: string;
+    loadingMoreButton: string;
+  };
+}
+
+interface LangDictionary {
+  lang: string;
+  home: {
+    hero: {
+      scrolldown: string;
+    };
+  };
+  gallery: GalleryTranslations;
+}
+
 type SortOption = "newest" | "popular" | "oldest";
 type StatusFilter = "all" | "completed" | "in-progress";
 type PresetFilter =
@@ -73,6 +160,23 @@ type PresetFilter =
 const PROJECT_URL = "https://cdn.rifaldo.my.id/gallery/data.json";
 const INITIAL_LIMIT = 4;
 const VISITOR_STORAGE_KEY = "rifaldo_visitor_id";
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const MIN_COMING_SOON_DAYS = 7;
+
+const BUTTON_ICON_MAP: Record<string, ReactNode> = {
+  whatsapp: <FaWhatsapp size="1.2rem" />,
+  wa: <FaWhatsapp size="1.2rem" />,
+  github: <IoLogoGithub size="1.4rem" />,
+  code: <FaCode size="1.2rem" />,
+  baca: <FaBookOpen size="1.2rem" />,
+  read: <FaBookOpen size="1.2rem" />,
+};
+
+function getButtonIcon(label?: string, fallback?: string): ReactNode {
+  const candidate = (label || fallback || "").trim().toLowerCase();
+  if (!candidate) return null;
+  return BUTTON_ICON_MAP[candidate] ?? null;
+}
 
 const backWaves = [
   { id: "back-1", name: "back", color: "#BFD7DC", y: 185, amplitude: 2, duration: "32s" },
@@ -196,7 +300,7 @@ function canonicalCategoryKey(value: string) {
 }
 
 function formatCategoryLabel(key: string, samples: string[]) {
-  if (key === "design") return "Design";
+  if (key === "design") return "Desain";
 
   const preferred =
     samples.find((item) => /^[A-Z]/.test(item.trim())) || samples[0] || key;
@@ -264,6 +368,26 @@ function parseProjectDate(dateStr?: string): number {
   }
 
   return Number.NEGATIVE_INFINITY;
+}
+
+function getComingSoonLabel(
+  dateStr: string | undefined,
+  nowMs: number,
+  template: string
+): string | null {
+  const targetMs = parseProjectDate(dateStr);
+  if (!Number.isFinite(targetMs)) return null;
+
+  const diffMs = targetMs - nowMs;
+  if (diffMs <= 0) return null;
+
+  if (diffMs < MS_PER_DAY) {
+    return template.replace("{{days}}", "0");
+  }
+
+  const rawDays = Math.ceil(diffMs / MS_PER_DAY);
+  const displayDays = Math.max(MIN_COMING_SOON_DAYS, rawDays);
+  return template.replace("{{days}}", String(displayDays));
 }
 
 function normalizeStatusKey(status?: string): StatusFilter | "other" {
@@ -451,14 +575,16 @@ function ProjectSkeletonCard() {
 function ProjectSkeleton({
   count = 4,
   single = false,
+  ariaLabel,
 }: {
   count?: number;
   single?: boolean;
+  ariaLabel?: string;
 }) {
   return (
     <div
       className={single ? styles.singleProjectGrid : styles.projectGrid}
-      aria-label="Loading projects"
+      aria-label={ariaLabel}
     >
       {Array.from({ length: count }).map((_, index) => (
         <ProjectSkeletonCard key={index} />
@@ -467,7 +593,13 @@ function ProjectSkeleton({
   );
 }
 
-function AwardItem({ award }: { award: ProjectAward }) {
+function AwardItem({
+  award,
+  g,
+}: {
+  award: ProjectAward;
+  g: GalleryTranslations;
+}) {
   const imageRef = useRef<HTMLImageElement>(null);
 
   const openAward = () => {
@@ -481,18 +613,18 @@ function AwardItem({ award }: { award: ProjectAward }) {
       type="button"
       className={styles.awardItem}
       onClick={openAward}
-      aria-label={`View award ${award.caption || ""}`}
+      aria-label={g.card.awardAriaLabel.replace("{{caption}}", award.caption || "")}
     >
       <img
         ref={imageRef}
         src={award.image}
-        alt={award.caption || "Project award"}
+        alt={award.caption || g.card.viewAward}
         loading="lazy"
         decoding="async"
       />
 
       <span className={styles.awardInfo}>
-        <strong>View Award</strong>
+        <strong>{g.card.viewAward}</strong>
         {award.caption && <small>{award.caption}</small>}
       </span>
 
@@ -506,11 +638,15 @@ function ProjectCard({
   reactionTotal,
   showPopularBadge,
   visitorId,
+  comingSoonLabel,
+  g,
 }: {
   project: Project;
   reactionTotal: number;
   showPopularBadge: boolean;
   visitorId: string;
+  comingSoonLabel: string | null;
+  g: GalleryTranslations;
 }) {
   const mediaRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -560,7 +696,7 @@ function ProjectCard({
     } catch (error) {
       console.error("Read markdown error:", error);
       lyp.info({
-        Mess: formatMarkdownForLyp(project.title, "Gagal memuat isi bacaan."),
+        Mess: formatMarkdownForLyp(project.title, g.card.readErrorMessage),
       });
     } finally {
       setReadingFile(false);
@@ -575,6 +711,13 @@ function ProjectCard({
   return (
     <article className={styles.projectCard}>
       <div className={styles.projectMediaWrapper}>
+        {comingSoonLabel && (
+          <div className={styles.comingSoonBadge} role="status">
+            <span className={styles.comingSoonDot} aria-hidden="true" />
+            <span>{comingSoonLabel}</span>
+          </div>
+        )}
+
         {project.media.length > 0 ? (
           <>
             <div
@@ -593,17 +736,21 @@ function ProjectCard({
                       controls
                       playsInline
                       preload="metadata"
-                      aria-label={`${project.title} video ${index + 1}`}
+                      aria-label={g.card.videoAriaLabel
+                        .replace("{{title}}", project.title)
+                        .replace("{{index}}", String(index + 1))}
                     />
                   ) : (
                     <img
                       src={media.url}
-                      alt={`${project.title} - ${index + 1}`}
+                      alt={g.card.imageAlt
+                        .replace("{{title}}", project.title)
+                        .replace("{{index}}", String(index + 1))}
                       loading="lazy"
                       decoding="async"
                       className={styles.zoomableMedia}
                       onClick={(event) => handlePreviewImage(event.currentTarget)}
-                      title="Click to enlarge"
+                      title={g.card.zoomTitle}
                     />
                   )}
                 </div>
@@ -616,7 +763,7 @@ function ProjectCard({
                   type="button"
                   className={`${styles.mediaArrow} ${styles.mediaArrowLeft}`}
                   onClick={() => goToSlide(activeIndex - 1)}
-                  aria-label="Previous media"
+                  aria-label={g.card.prevMediaAriaLabel}
                 >
                   <IoIosArrowBack size="1.4rem" />
                 </button>
@@ -625,7 +772,7 @@ function ProjectCard({
                   type="button"
                   className={`${styles.mediaArrow} ${styles.mediaArrowRight}`}
                   onClick={() => goToSlide(activeIndex + 1)}
-                  aria-label="Next media"
+                  aria-label={g.card.nextMediaAriaLabel}
                 >
                   <IoIosArrowForward size="1.4rem" />
                 </button>
@@ -651,7 +798,7 @@ function ProjectCard({
           </>
         ) : (
           <div className={styles.projectNoMedia}>
-            <span>No Preview Available</span>
+            <span>{g.card.noPreview}</span>
           </div>
         )}
       </div>
@@ -665,7 +812,7 @@ function ProjectCard({
           <div className={styles.projectMetaRight}>
             {showPopularBadge && (
               <span className={styles.projectReactBadge}>
-                {reactionTotal} React
+                {g.card.reactBadge.replace("{{count}}", String(reactionTotal))}
               </span>
             )}
 
@@ -721,7 +868,7 @@ function ProjectCard({
         {project.technology.length > 0 && (
           <div className={styles.projectTechnology}>
             <span className={styles.projectLabel}>
-              Technology & Style
+              {g.card.techLabel}
             </span>
 
             <div className={styles.projectTags}>
@@ -735,7 +882,7 @@ function ProjectCard({
         {project.award.length > 0 && (
           <div className={styles.projectAwards}>
             <span className={styles.projectLabel}>
-              Awards & Recognition
+              {g.card.awardsLabel}
             </span>
 
             <div className={styles.awardList}>
@@ -743,6 +890,7 @@ function ProjectCard({
                 <AwardItem
                   key={`${award.image}-${index}`}
                   award={award}
+                  g={g}
                 />
               ))}
             </div>
@@ -758,7 +906,10 @@ function ProjectCard({
                 disabled={readingFile}
                 className={styles.projectReadButton}
               >
-                {readingFile ? "Memuat..." : "Baca"}
+                <FaBookOpen size="1.2rem" />
+                <span>
+                  {readingFile ? g.card.loadingReadButton : g.card.readButton}
+                </span>
               </button>
             )}
 
@@ -769,7 +920,9 @@ function ProjectCard({
                 rel="noopener noreferrer"
                 className={styles.projectVisitButton}
               >
-                {project.buttonText || "Kunjungi"} <span>↗</span>
+                {getButtonIcon(project.buttonText, g.card.visitButton)}
+                <span>{project.buttonText || g.card.visitButton}</span>
+                <span>↗</span>
               </a>
             )}
           </div>
@@ -791,7 +944,8 @@ function ProjectCard({
 }
 
 function GalleryContent() {
-  const { t } = useLang();
+  const { t } = useLang() as { t: LangDictionary };
+  const g = t.gallery;
   const searchParams = useSearchParams();
 
   const initialId = (searchParams.get("id") || "").trim();
@@ -815,6 +969,7 @@ function GalleryContent() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [projectError, setProjectError] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const [projectIdParam, setProjectIdParam] = useState(initialId);
   const [search, setSearch] = useState(initialSearch);
@@ -832,10 +987,16 @@ function GalleryContent() {
 
   useEffect(() => {
     setVisitorId(getOrCreateVisitorId());
+    setNowMs(Date.now());
     lyp.styles("default");
     urlReadyRef.current = true;
 
+    const interval = setInterval(() => {
+      setNowMs(Date.now());
+    }, 60 * 1000);
+
     return () => {
+      clearInterval(interval);
       if (loadMoreTimerRef.current) {
         clearTimeout(loadMoreTimerRef.current);
       }
@@ -914,8 +1075,7 @@ function GalleryContent() {
         const formatted: GalleryCarouselItem[] = data
           .map((item) => {
             const src = item.Image || item.src;
-            const alt =
-              item.Alt || item.alt || item.title || "Featured Project";
+            const alt = item.Alt || item.alt || item.title || g.featured.defaultAlt;
             const date = item.Date || item.date || "";
 
             if (!isValidUrl(src)) return null;
@@ -942,7 +1102,7 @@ function GalleryContent() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [g.featured.defaultAlt]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1038,7 +1198,10 @@ function GalleryContent() {
     });
 
     return Array.from(grouped.entries())
-      .map(([key, samples]) => [key, formatCategoryLabel(key, samples)] as [string, string])
+      .map(
+        ([key, samples]) =>
+          [key, formatCategoryLabel(key, samples)] as [string, string]
+      )
       .sort((a, b) => a[1].localeCompare(b[1]));
   }, [projects]);
 
@@ -1192,7 +1355,7 @@ function GalleryContent() {
   };
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} lang={t.lang}>
       <main className={styles.main}>
         {!isSingleIdMode && (
           <>
@@ -1201,7 +1364,7 @@ function GalleryContent() {
                 <div className={styles.sun}></div>
                 <WaveLayer wave={backWaves[0]} />
                 <div className={styles.ship}>
-                  <img src="/image/ship.png" alt="Boat" />
+                  <img src="/image/ship.png" alt={g.hero.boatAlt} />
                 </div>
                 <WaveLayer wave={backWaves[1]} />
                 <WaveLayer wave={backWaves[2]} />
@@ -1209,16 +1372,16 @@ function GalleryContent() {
                   <WaveLayer key={wave.id} wave={wave} />
                 ))}
                 <div className={styles.dock}>
-                  <h1>WELLCOME TO GALLERY</h1>
-                  <img src="/image/crane.png" alt="Boat" />
+                  <h1>{g.hero.title}</h1>
+                  <img src="/image/crane.png" alt={g.hero.boatAlt} />
                 </div>
               </div>
               <p>{t.home.hero.scrolldown}</p>
             </section>
 
             <section className={styles.featuredSection}>
-              <h2>My Best Project in a Long Time</h2>
-              <h1>Featured Projects</h1>
+              <h2>{g.featured.eyebrow}</h2>
+              <h1>{g.featured.title}</h1>
 
               <div className={styles.featuredCarousel}>
                 {images.length > 0 ? (
@@ -1265,7 +1428,7 @@ function GalleryContent() {
                 onClick={handleResetAll}
                 className={styles.backToAllBtn}
               >
-                ← Kembali
+                {g.section.backButton}
               </button>
             </div>
           ) : (
@@ -1273,20 +1436,18 @@ function GalleryContent() {
               <div className={styles.projectHeader}>
                 <div>
                   <span className={styles.projectEyebrow}>
-                    EXPLORE MY GALLERY
+                    {g.section.eyebrow}
                   </span>
 
-                  <h2>All Projects</h2>
+                  <h2>{g.section.title}</h2>
 
-                  <p>
-                    A collection of things I&apos;ve created, explored and worked on.
-                  </p>
+                  <p>{g.section.subtitle}</p>
                 </div>
 
                 {!loading && !projectError && (
                   <div className={styles.projectTotal}>
                     <strong>{filteredProjects.length}</strong>
-                    <span>Projects</span>
+                    <span>{g.section.projectsUnit}</span>
                   </div>
                 )}
               </div>
@@ -1311,17 +1472,17 @@ function GalleryContent() {
 
                   <input
                     type="search"
-                    placeholder="Cari project..."
+                    placeholder={g.toolbar.searchPlaceholder}
                     value={search}
                     onChange={(event) => handleSearch(event.target.value)}
-                    aria-label="Search projects"
+                    aria-label={g.toolbar.searchAriaLabel}
                   />
 
                   {search && (
                     <button
                       type="button"
                       onClick={() => handleSearch("")}
-                      aria-label="Clear search"
+                      aria-label={g.toolbar.clearSearchAriaLabel}
                     >
                       ×
                     </button>
@@ -1330,14 +1491,16 @@ function GalleryContent() {
 
                 <div className={styles.projectFilter}>
                   <div className={styles.filterGroup}>
-                    <label htmlFor="project-category">Kategori</label>
+                    <label htmlFor="project-category">
+                      {g.toolbar.categoryLabel}
+                    </label>
 
                     <select
                       id="project-category"
                       value={category}
                       onChange={(event) => handleCategory(event.target.value)}
                     >
-                      <option value="all">Semua</option>
+                      <option value="all">{g.toolbar.categoryAll}</option>
 
                       {categories.map(([value, label]) => (
                         <option value={value} key={value}>
@@ -1348,7 +1511,9 @@ function GalleryContent() {
                   </div>
 
                   <div className={styles.filterGroup}>
-                    <label htmlFor="project-status">Status</label>
+                    <label htmlFor="project-status">
+                      {g.toolbar.statusLabel}
+                    </label>
 
                     <select
                       id="project-status"
@@ -1357,14 +1522,20 @@ function GalleryContent() {
                         handleStatus(event.target.value as StatusFilter)
                       }
                     >
-                      <option value="all">Semua</option>
-                      <option value="completed">Completed</option>
-                      <option value="in-progress">In Progress</option>
+                      <option value="all">{g.toolbar.statusAll}</option>
+                      <option value="completed">
+                        {g.toolbar.statusCompleted}
+                      </option>
+                      <option value="in-progress">
+                        {g.toolbar.statusInProgress}
+                      </option>
                     </select>
                   </div>
 
                   <div className={styles.filterGroup}>
-                    <label htmlFor="project-preset">Filter</label>
+                    <label htmlFor="project-preset">
+                      {g.toolbar.filterLabel}
+                    </label>
 
                     <select
                       id="project-preset"
@@ -1373,18 +1544,28 @@ function GalleryContent() {
                         handlePreset(event.target.value as PresetFilter)
                       }
                     >
-                      <option value="all">Default</option>
-                      <option value="latest">Terbaru</option>
-                      <option value="popular">Terpopuler</option>
-                      <option value="completed">Completed</option>
-                      <option value="in-progress">In Progress</option>
-                      <option value="has-media">Ada Media</option>
-                      <option value="awarded">Ada Award</option>
+                      <option value="all">{g.toolbar.filterDefault}</option>
+                      <option value="latest">{g.toolbar.filterLatest}</option>
+                      <option value="popular">{g.toolbar.filterPopular}</option>
+                      <option value="completed">
+                        {g.toolbar.filterCompleted}
+                      </option>
+                      <option value="in-progress">
+                        {g.toolbar.filterInProgress}
+                      </option>
+                      <option value="has-media">
+                        {g.toolbar.filterHasMedia}
+                      </option>
+                      <option value="awarded">
+                        {g.toolbar.filterAwarded}
+                      </option>
                     </select>
                   </div>
 
                   <div className={styles.filterGroup}>
-                    <label htmlFor="project-sort">Urut</label>
+                    <label htmlFor="project-sort">
+                      {g.toolbar.sortLabel}
+                    </label>
 
                     <select
                       id="project-sort"
@@ -1393,9 +1574,9 @@ function GalleryContent() {
                         handleSort(event.target.value as SortOption)
                       }
                     >
-                      <option value="newest">Terbaru</option>
-                      <option value="popular">Terpopuler</option>
-                      <option value="oldest">Terlama</option>
+                      <option value="newest">{g.toolbar.sortNewest}</option>
+                      <option value="popular">{g.toolbar.sortPopular}</option>
+                      <option value="oldest">{g.toolbar.sortOldest}</option>
                     </select>
                   </div>
                 </div>
@@ -1407,31 +1588,34 @@ function GalleryContent() {
             <ProjectSkeleton
               count={isSingleIdMode ? 1 : INITIAL_LIMIT}
               single={isSingleIdMode}
+              ariaLabel={g.state.loadingAriaLabel}
             />
           ) : projectError ? (
             <div className={styles.projectEmpty}>
-              <span>Gagal memuat project</span>
-              <p>Terjadi kendala saat mengambil daftar project.</p>
+              <span>{g.state.errorTitle}</span>
+              <p>{g.state.errorDescription}</p>
               <button
                 type="button"
                 onClick={() => window.location.reload()}
               >
-                Coba Lagi
+                {g.state.retryButton}
               </button>
             </div>
           ) : filteredProjects.length === 0 ? (
             <div className={styles.projectEmpty}>
-              <span>Project tidak ditemukan</span>
+              <span>{g.state.emptyTitle}</span>
               <p>
                 {isSingleIdMode
-                  ? `ID ${projectIdParam} tidak ada.`
-                  : "Coba kata kunci atau filter lain."}
+                  ? g.state.emptyIdDescription.replace("{{id}}", projectIdParam)
+                  : g.state.emptyDefaultDescription}
               </p>
               <button
                 type="button"
                 onClick={handleResetAll}
               >
-                {isSingleIdMode ? "Kembali" : "Reset"}
+                {isSingleIdMode
+                  ? g.state.emptyBackButton
+                  : g.state.emptyResetButton}
               </button>
             </div>
           ) : (
@@ -1457,6 +1641,12 @@ function GalleryContent() {
                       reactionTotal={reactionCounts[project.id] || 0}
                       showPopularBadge={sortBy === "popular"}
                       visitorId={visitorId}
+                      comingSoonLabel={getComingSoonLabel(
+                        project.date,
+                        nowMs,
+                        g.card.comingSoon
+                      )}
+                      g={g}
                     />
                   </div>
                 ))}
@@ -1471,7 +1661,9 @@ function GalleryContent() {
               {!isSingleIdMode && (
                 <div className={styles.projectLoadMore}>
                   <span>
-                    Menampilkan {visibleProjects.length} dari {filteredProjects.length} project
+                    {g.state.showingSummary
+                      .replace("{{shown}}", String(visibleProjects.length))
+                      .replace("{{total}}", String(filteredProjects.length))}
                   </span>
 
                   {visibleCount < filteredProjects.length && (
@@ -1481,10 +1673,10 @@ function GalleryContent() {
                       disabled={loadingMore}
                     >
                       {loadingMore ? (
-                        "Memuat..."
+                        g.state.loadingMoreButton
                       ) : (
                         <>
-                          Muat Lebih Banyak <span>↓</span>
+                          {g.state.loadMoreButton} <span>↓</span>
                         </>
                       )}
                     </button>

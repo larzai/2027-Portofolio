@@ -1,8 +1,98 @@
 {
+  "lang": "id",
+
+  "navigation": {
+    "home": "BERANDA",
+    "about": "TENTANG",
+    "gallery": "GALERI",
+    "contact": "KONTAK"
+  },
+
   "home": {
     "hero": {
-      "greeting": "HELLO I'M",
-      "name": "RIFALDO SAPUTRA"
+      "greeting": "HALO, SAYA",
+      "name": "RIFALDO SAPUTRA",
+      "scrolldown": "Gulir ke Bawah"
+    }
+  },
+
+  "gallery": {
+    "hero": {
+      "title": "SELAMAT DATANG DI GALERI",
+      "boatAlt": "Kapal"
+    },
+    "featured": {
+      "eyebrow": "Karya Terbaik Saya dalam Waktu Lama",
+      "title": "Karya Unggulan",
+      "defaultAlt": "Karya Unggulan"
+    },
+    "section": {
+      "eyebrow": "JELAJAHI GALERI SAYA",
+      "title": "Semua Karya",
+      "subtitle": "Kumpulan hal yang telah saya buat, eksplorasi, dan kerjakan.",
+      "projectsUnit": "Karya",
+      "backButton": "← Kembali"
+    },
+    "toolbar": {
+      "searchPlaceholder": "Cari karya...",
+      "searchAriaLabel": "Cari karya",
+      "clearSearchAriaLabel": "Hapus pencarian",
+      "categoryLabel": "Kategori",
+      "categoryAll": "Semua",
+      "statusLabel": "Status",
+      "statusAll": "Semua",
+      "statusCompleted": "Selesai",
+      "statusInProgress": "Dalam Proses",
+      "filterLabel": "Filter",
+      "filterDefault": "Bawaan",
+      "filterLatest": "Terbaru",
+      "filterPopular": "Terpopuler",
+      "filterCompleted": "Selesai",
+      "filterInProgress": "Dalam Proses",
+      "filterHasMedia": "Ada Media",
+      "filterAwarded": "Ada Penghargaan",
+      "sortLabel": "Urut",
+      "sortNewest": "Terbaru",
+      "sortPopular": "Terpopuler",
+      "sortOldest": "Terlama"
+    },
+    "card": {
+      "comingSoon": "Segera Hadir {{days}} hari",
+      "noPreview": "Pratinjau Tidak Tersedia",
+      "zoomTitle": "Klik untuk memperbesar",
+      "videoAriaLabel": "Video {{title}} {{index}}",
+      "imageAlt": "{{title}} - {{index}}",
+      "prevMediaAriaLabel": "Media sebelumnya",
+      "nextMediaAriaLabel": "Media berikutnya",
+      "reactBadge": "{{count}} Reaksi",
+      "techLabel": "Teknologi & Gaya",
+      "awardsLabel": "Penghargaan & Pengakuan",
+      "viewAward": "Lihat Penghargaan",
+      "awardAriaLabel": "Lihat penghargaan {{caption}}",
+      "readButton": "Baca",
+      "loadingReadButton": "Memuat...",
+      "readErrorMessage": "Gagal memuat isi bacaan.",
+      "visitButton": "Kunjungi"
+    },
+    "state": {
+      "loadingAriaLabel": "Memuat karya",
+      "errorTitle": "Gagal memuat karya",
+      "errorDescription": "Terjadi kendala saat mengambil daftar karya.",
+      "retryButton": "Coba Lagi",
+      "emptyTitle": "Karya tidak ditemukan",
+      "emptyIdDescription": "ID {{id}} tidak ada.",
+      "emptyDefaultDescription": "Coba kata kunci atau filter lain.",
+      "emptyBackButton": "Kembali",
+      "emptyResetButton": "Atur Ulang",
+      "showingSummary": "Menampilkan {{shown}} dari {{total}} karya",
+      "loadMoreButton": "Muat Lebih Banyak",
+      "loadingMoreButton": "Memuat..."
+    }
+  },
+
+  "other": {
+    "notFound": {
+      "mess": "Tidak Ditemukan"
     }
   }
 }

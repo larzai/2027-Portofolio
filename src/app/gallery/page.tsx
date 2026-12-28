@@ -243,7 +243,7 @@ export async function generateMetadata({
 
 export default function GalleryPage() {
   return (
-    <Suspense fallback={<div style={{ padding: 24 }}>Loading...</div>}>
+    <Suspense fallback={<div style={{ padding: 24 }}>...</div>}>
       <GalleryClient />
     </Suspense>
   );
