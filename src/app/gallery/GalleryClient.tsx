@@ -42,6 +42,12 @@ interface ProjectAward {
   caption?: string;
 }
 
+interface LicenseHolder {
+  name: string;
+  role?: string;
+  share?: string;
+}
+
 interface Project {
   id: string;
   title: string;
@@ -53,6 +59,7 @@ interface Project {
   subType: string[];
   technology: string[];
   award: ProjectAward[];
+  licenseHolders: LicenseHolder[];
   link?: string;
   buttonText?: string;
   file?: string;
@@ -440,6 +447,29 @@ function normalizeProject(item: unknown): Project | null {
         }))
     : [];
 
+  const licenseHolders: LicenseHolder[] = Array.isArray(data.licenseHolders)
+    ? data.licenseHolders
+        .filter((item): item is Record<string, unknown> => {
+          return (
+            !!item &&
+            typeof item === "object" &&
+            typeof item.name === "string" &&
+            item.name.trim().length > 0
+          );
+        })
+        .map((item) => ({
+          name: (item.name as string).trim(),
+          role:
+            typeof item.role === "string" && item.role.trim()
+              ? item.role.trim()
+              : undefined,
+          share:
+            typeof item.share === "string" && item.share.trim()
+              ? item.share.trim()
+              : undefined,
+        }))
+    : [];
+
   const organizationData =
     data.organization && typeof data.organization === "object"
       ? (data.organization as Record<string, unknown>)
@@ -461,6 +491,7 @@ function normalizeProject(item: unknown): Project | null {
       ? data.technology.filter((value): value is string => typeof value === "string")
       : [],
     award,
+    licenseHolders,
     link: isValidUrl(data.link) ? data.link : undefined,
     buttonText:
       typeof data.buttonText === "string" ? data.buttonText : undefined,
@@ -793,6 +824,39 @@ function ProjectCard({
                 {project.organization.name}
               </span>
             )}
+          </div>
+        )}
+
+        {project.licenseHolders.length > 0 && (
+          <div className={styles.projectLicense}>
+            <span className={styles.projectLabel}>
+              License Holders
+            </span>
+
+            <div className={styles.licenseList}>
+              {project.licenseHolders.map((holder, index) => (
+                <div
+                  className={styles.licenseItem}
+                  key={`${holder.name}-${index}`}
+                >
+                  <div className={styles.licenseMain}>
+                    <strong className={styles.licenseName}>
+                      {holder.name}
+                    </strong>
+                    {holder.role && (
+                      <span className={styles.licenseRole}>
+                        {holder.role}
+                      </span>
+                    )}
+                  </div>
+                  {holder.share && (
+                    <span className={styles.licenseShare}>
+                      {holder.share}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
