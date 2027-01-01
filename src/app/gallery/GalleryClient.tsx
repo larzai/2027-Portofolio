@@ -70,11 +70,14 @@ interface GalleryTranslations {
   featured: {
     eyebrow: string;
     title: string;
+    title2: string;
+    subtitle: string;
     defaultAlt: string;
   };
   section: {
     eyebrow: string;
     title: string;
+    title2: string;
     subtitle: string;
     projectsUnit: string;
     backButton: string;
