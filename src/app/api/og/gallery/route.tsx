@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { connection } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { supabase } from "@/lib/supabase";
@@ -179,6 +180,8 @@ async function loadGalleryOgData() {
 }
 
 export async function GET() {
+  await connection();
+
   const headers = {
     "Cache-Control": "no-store, must-revalidate",
   };
