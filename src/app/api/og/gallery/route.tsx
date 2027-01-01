@@ -3,10 +3,13 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { supabase } from "@/lib/supabase";
 
+export const dynamic = "force-dynamic";
+
 const PROJECT_URL = "https://cdn.rifaldo.my.id/gallery/data.json";
 const BG_IMAGE_URL = "https://www.rifaldo.my.id/assets/og-gallery-bg.png";
 const LOCAL_BG_RELATIVE = "public/assets/og-gallery-bg.png";
 const MAX_OG_BYTES = 400 * 1024;
+const FETCH_TIMEOUT_MS = 5000;
 
 interface MediaItem {
   type?: string;
@@ -120,7 +123,11 @@ export async function GET() {
   const bgSrc = await resolveBackgroundSrc();
 
   try {
-    const galleryRes = await fetch(PROJECT_URL, { cache: "no-store" });
+    const galleryRes = await fetch(PROJECT_URL, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+
     if (galleryRes.ok) {
       const rawData = await galleryRes.json();
       const projects: GalleryItem[] = Array.isArray(rawData) ? rawData : [];
@@ -217,7 +224,6 @@ export async function GET() {
               alignItems: "center",
               padding: "42px 52px",
               position: "relative",
-              zIndex: 1,
             }}
           >
             {/* Kolom Kiri */}
