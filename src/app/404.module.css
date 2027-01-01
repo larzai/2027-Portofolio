@@ -68,7 +68,7 @@
 .waveTrack svg {
   display: block;
   flex: none;
-  width: 900px;
+  width: 100vw;
   height: 100%;
   margin-right: -1px;
 }
@@ -87,7 +87,7 @@
   }
 
   to {
-    transform: translateX(-900px);
+    transform: translateX(-100vw);
   }
 }
 
@@ -203,9 +203,10 @@
   .waveTrack svg {
     display: block;
     flex: none;
-    width: 900px;
-    height: 100%;
+    width: 100vw;
+    height: 60%;
     margin-right: -1px;
+    align-self: flex-end;
   }
 
   .rifaldo,
@@ -229,7 +230,7 @@
   }
 
   .boat {
-    bottom: 60px;
+    bottom: 2vh;
     width: 250px;
   }
 
@@ -242,4 +243,6 @@
     }
   }
 }
+
+
 

@@ -3,13 +3,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { supabase } from "@/lib/supabase";
 
-export const dynamic = "force-dynamic";
-
 const PROJECT_URL = "https://cdn.rifaldo.my.id/gallery/data.json";
 const BG_IMAGE_URL = "https://www.rifaldo.my.id/assets/og-gallery-bg.png";
 const LOCAL_BG_RELATIVE = "public/assets/og-gallery-bg.png";
 const MAX_OG_BYTES = 400 * 1024;
-const FETCH_TIMEOUT_MS = 5000;
+const FETCH_TIMEOUT_MS = 4000;
 
 interface MediaItem {
   type?: string;
@@ -108,19 +106,13 @@ function truncate(text: string, max = 32): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-export async function GET() {
-  const headers = {
-    "Cache-Control": "no-store, must-revalidate",
-  };
-
+async function loadGalleryOgData() {
   let total = 0;
   let popularProject: GalleryItem | null = null;
   let latestProject: GalleryItem | null = null;
   let popularScore = 0;
   let popularImage: string | null = null;
   let latestImage: string | null = null;
-
-  const bgSrc = await resolveBackgroundSrc();
 
   try {
     const galleryRes = await fetch(PROJECT_URL, {
@@ -176,7 +168,31 @@ export async function GET() {
     console.error("OG Gallery fetch error:", fetchErr);
   }
 
-  // Rasio 3:4 (lebar 210px, tinggi 280px)
+  return {
+    total,
+    popularProject,
+    latestProject,
+    popularScore,
+    popularImage,
+    latestImage,
+  };
+}
+
+export async function GET() {
+  const headers = {
+    "Cache-Control": "no-store, must-revalidate",
+  };
+
+  const bgSrc = await resolveBackgroundSrc();
+  const {
+    total,
+    popularProject,
+    latestProject,
+    popularScore,
+    popularImage,
+    latestImage,
+  } = await loadGalleryOgData();
+
   const boxW = 210;
   const boxH = 280;
 
@@ -195,7 +211,6 @@ export async function GET() {
             fontFamily: "sans-serif",
           }}
         >
-          {/* Background murni full 1200x630 tanpa padding atau pengaruh layout */}
           {options.includeBg && (
             <img
               src={bgSrc}
@@ -213,7 +228,6 @@ export async function GET() {
             />
           )}
 
-          {/* Layer konten utama */}
           <div
             style={{
               width: "1200px",
@@ -226,7 +240,6 @@ export async function GET() {
               position: "relative",
             }}
           >
-            {/* Kolom Kiri */}
             <div
               style={{
                 display: "flex",
@@ -237,7 +250,6 @@ export async function GET() {
                 paddingRight: "20px",
               }}
             >
-              {/* Header & Judul */}
               <div style={{ display: "flex", flexDirection: "column" }}>
                 <span
                   style={{
@@ -274,7 +286,6 @@ export async function GET() {
                 </span>
               </div>
 
-              {/* Kartu Terpopuler #1, Terbaru #1, lalu Collection di bawahnya */}
               <div
                 style={{
                   display: "flex",
@@ -282,7 +293,6 @@ export async function GET() {
                   gap: "10px",
                 }}
               >
-                {/* Terpopuler #1 */}
                 <div
                   style={{
                     display: "flex",
@@ -320,7 +330,6 @@ export async function GET() {
                   </span>
                 </div>
 
-                {/* Terbaru #1 */}
                 <div
                   style={{
                     display: "flex",
@@ -358,7 +367,6 @@ export async function GET() {
                   </span>
                 </div>
 
-                {/* Collection di bawah Terpopuler & Terbaru dengan ukuran tegas */}
                 <div
                   style={{
                     display: "flex",
@@ -398,7 +406,6 @@ export async function GET() {
               </span>
             </div>
 
-            {/* Kolom Kanan: 2 Box Rasio 3:4 (Terpopuler & Terbaru) */}
             <div
               style={{
                 display: "flex",
@@ -408,7 +415,6 @@ export async function GET() {
                 gap: "18px",
               }}
             >
-              {/* Box 3:4 Terpopuler */}
               <div
                 style={{
                   display: "flex",
@@ -467,7 +473,6 @@ export async function GET() {
                 </div>
               </div>
 
-              {/* Box 3:4 Terbaru */}
               <div
                 style={{
                   display: "flex",
