@@ -26,13 +26,16 @@
       "boatAlt": "Kapal"
     },
     "featured": {
-      "eyebrow": "Karya Terbaik Saya dalam Waktu Lama",
-      "title": "Karya Unggulan",
+      "eyebrow": "KARYA TERBAIK SAYA",
+      "title": "Karya",
+      "title2": "Unggulan",
+      "subtitle": "Kumpulan karya terbaik Saya selama ini.",
       "defaultAlt": "Karya Unggulan"
     },
     "section": {
       "eyebrow": "JELAJAHI GALERI SAYA",
-      "title": "Semua Karya",
+      "title": "Semua",
+      "title2": "Karya",
       "subtitle": "Kumpulan hal yang telah saya buat, eksplorasi, dan kerjakan.",
       "projectsUnit": "Karya",
       "backButton": "← Kembali"

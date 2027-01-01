@@ -1311,8 +1311,9 @@ function GalleryContent() {
             </section>
 
             <section className={styles.featuredSection}>
-              <h2>{g.featured.eyebrow}</h2>
-              <h1>{g.featured.title}</h1>
+              <span>{g.featured.eyebrow}</span>
+              <h2>{g.featured.title} <em>{g.featured.title2}</em></h2>
+              <p>{g.featured.subtitle}</p>
 
               <div className={styles.featuredCarousel}>
                 {images.length > 0 ? (
@@ -1366,11 +1367,11 @@ function GalleryContent() {
             <>
               <div className={styles.projectHeader}>
                 <div>
-                  <span className={styles.projectEyebrow}>
+                  <span>
                     {g.section.eyebrow}
                   </span>
 
-                  <h2>{g.section.title}</h2>
+                  <h2>{g.section.title} <em>{g.section.title2}</em></h2>
 
                   <p>{g.section.subtitle}</p>
                 </div>

@@ -260,21 +260,34 @@
   overflow: hidden;
 }
 
-.featuredSection > h2 {
-  margin: 0 7% 8px;
-  color: #6d8c93;
-  font-size: .82rem;
+.featuredSection span {
+  color: var(--primary);
+  font-size: var(--font-xs);
   font-weight: 600;
-  letter-spacing: 2px;
-  text-transform: uppercase;
+  letter-spacing: 4px;
 }
 
-.featuredSection > h1 {
-  margin: 0 7% 28px;
-  color: #17282d;
-  font-size: clamp(2rem, 5vw, 3.8rem);
-  font-weight: 650;
-  letter-spacing: -1.8px;
+.featuredSection h2 {
+  margin-top: 12px;
+  color: var(--dark);
+  font-size: var(--font-4xl);
+  font-weight: 600;
+  letter-spacing: -2px;
+  line-height: 1.05;
+  margin-left: 25px;
+}
+
+.featuredSection h2 em {
+  color: var(--primary);
+  font-family: var(--font-amoria);
+  font-weight: 500;
+  font-style: italic;
+}
+
+.featuredSection p {
+  margin-top: 10px;
+  color: var(--gray);
+  font-size: var(--font-sm);
 }
 
 .featuredCarousel {
@@ -353,29 +366,33 @@
   margin-bottom: 28px;
 }
 
-.projectEyebrow {
-  display: inline-block;
-  margin-bottom: 10px;
-  color: #558188;
-  font-size: .72rem;
-  font-weight: 700;
-  letter-spacing: 2.2px;
+.projectHeader span {
+  color: var(--primary);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  letter-spacing: 4px;
 }
 
 .projectHeader h2 {
-  margin: 0;
-  color: #192629;
-  font-size: clamp(2.2rem, 4.5vw, 3.6rem);
-  font-weight: 650;
+  margin-top: 12px;
+  color: var(--dark);
+  font-size: var(--font-4xl);
+  font-weight: 600;
   letter-spacing: -2px;
-  line-height: 1.08;
+  line-height: 1.05;
+}
+
+.projectHeader h2 em {
+  color: var(--primary);
+  font-family: var(--font-amoria);
+  font-weight: 500;
+  font-style: italic;
 }
 
 .projectHeader p {
-  margin: 10px 0 0;
-  color: #798689;
-  font-size: .96rem;
-  line-height: 1.65;
+  margin-top: 10px;
+  color: var(--gray);
+  font-size: var(--font-sm);
 }
 
 .projectTotal {

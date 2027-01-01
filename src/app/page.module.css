@@ -249,7 +249,7 @@
   padding: 25px;
 }
 
-.aboutSection h1 {
+.aboutSection h2 {
   text-align: left;
   font-size: clamp(14.5rem, 9vw, 16rem);
   letter-spacing: -1.5rem;
@@ -271,7 +271,7 @@
   border-bottom: 1.5px solid var(--gray-light);
 }
 
-.aboutSection .aboutHeader h2 {
+.aboutSection .aboutHeader span {
   font-size: clamp(1.125rem, 2vw, 1.5rem);
   font-weight: 500;
   letter-spacing: 1.5px;
@@ -615,7 +615,7 @@
   letter-spacing: 4px;
 }
 
-.experienceHeader h1 {
+.experienceHeader h2 {
   margin-top: 12px;
   color: var(--dark);
   font-size: var(--font-4xl);
@@ -624,7 +624,7 @@
   line-height: 1.05;
 }
 
-.experienceHeader h1 em {
+.experienceHeader h2 em {
   color: var(--primary);
   font-family: var(--font-amoria);
   font-weight: 500;
@@ -774,7 +774,7 @@
   letter-spacing: 4px;
 }
 
-.contactSection h1 {
+.contactSection h2 {
   margin-top: 12px;
   color: var(--dark);
   font-size: var(--font-4xl);
@@ -783,7 +783,7 @@
   line-height: 1.05;
 }
 
-.contactSection h1 em {
+.contactSection h2 em {
   color: var(--primary);
   font-family: var(--font-amoria);
   font-weight: 500;

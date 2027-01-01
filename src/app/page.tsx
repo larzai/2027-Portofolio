@@ -383,13 +383,13 @@ export default function Home() {
 
         <section className={styles.aboutSection}>
           <div className={styles.aboutHeader}>
-            <h2>Learn More About Me</h2>
+            <span>Learn More About Me</span>
             <button type="button" onClick={() => go("/about")}>
               Get to Know Me More
             </button>
           </div>
           <div className={styles.aboutContent}>
-            <h1>ABOUT ME</h1>
+            <h2>ABOUT ME</h2>
             <p>
               I am a vocational high school student with an interest in technology
               and the digital world. Beyond IT, I also explore writing and visual
@@ -452,9 +452,9 @@ export default function Home() {
 
             <div className={styles.experienceHeader}>
               <span>MY JOURNEY</span>
-              <h1>
+              <h2>
                 Explore My <em>Experience.</em>
-              </h1>
+              </h2>
               <p>A journey of learning, exploring, and creating.</p>
             </div>
 
@@ -566,7 +566,7 @@ export default function Home() {
         </section>
         <section className={styles.contactSection}>
           <span>Kontak Saya</span>
-          <h1>Hubungi <em>Saya</em></h1>
+          <h2>Hubungi <em>Saya</em></h2>
           <p>Anda dapat menghubungi melalui berbagai platform.</p>
         </section>
       </main>
