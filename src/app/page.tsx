@@ -383,21 +383,14 @@ export default function Home() {
 
         <section className={styles.aboutSection}>
           <div className={styles.aboutHeader}>
-            <span>Learn More About Me</span>
+            <span>PERKENALAN SINGKAT SAYA</span>
             <button type="button" onClick={() => go("/about")}>
-              Get to Know Me More
+              KETAHUI SAYA LEBIH JAUH
             </button>
           </div>
           <div className={styles.aboutContent}>
-            <h2>ABOUT ME</h2>
-            <p>
-              I am a vocational high school student with an interest in technology
-              and the digital world. Beyond IT, I also explore writing and visual
-              arts as part of my creative interests. However, my primary focus
-              remains on information technology, with the goal of becoming a
-              well-rounded IT professional, particularly in cryptography and data
-              security.
-            </p>
+            <h2>TENTANG SAYA</h2>
+            <p>Saya adalah seorang pelajar yang memiliki ketertarikan besar pada teknologi, khususnya pengembangan perangkat lunak dan dunia informatika. Saya senang mengeksplorasi ide, mempelajari hal baru, serta mengembangkan berbagai proyek sebagai ruang untuk bereksperimen, berkarya, dan terus bertumbuh. Bagi saya, teknologi bukan sekadar alat, melainkan bidang yang menyimpan banyak kemungkinan untuk menciptakan sesuatu yang bermanfaat.</p>
           </div>
           <div className={styles.tagDiv}>
             <span>IT Professional</span>

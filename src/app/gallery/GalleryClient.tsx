@@ -1360,7 +1360,7 @@ function GalleryContent() {
                 onClick={handleResetAll}
                 className={styles.backToAllBtn}
               >
-                {g.section.backButton}
+                <IoIosArrowBack size="18px" />{g.section.backButton}
               </button>
             </div>
           ) : (
