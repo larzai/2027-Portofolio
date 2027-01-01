@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: false,
+  turbopack: {},
   webpack(config) {
     config.watchOptions = {
       ...config.watchOptions,
