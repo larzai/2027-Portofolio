@@ -388,15 +388,12 @@ export default function Home() {
               KETAHUI SAYA LEBIH JAUH
             </button>
           </div>
+          <hr />
           <div className={styles.aboutContent}>
             <h2>TENTANG SAYA</h2>
             <p>Saya adalah seorang pelajar yang memiliki ketertarikan besar pada teknologi, khususnya pengembangan perangkat lunak dan dunia informatika. Saya senang mengeksplorasi ide, mempelajari hal baru, serta mengembangkan berbagai proyek sebagai ruang untuk bereksperimen, berkarya, dan terus bertumbuh. Bagi saya, teknologi bukan sekadar alat, melainkan bidang yang menyimpan banyak kemungkinan untuk menciptakan sesuatu yang bermanfaat.</p>
           </div>
-          <div className={styles.tagDiv}>
-            <span>IT Professional</span>
-            <span>Designer Graphic</span>
-            <span>Electronics</span>
-          </div>
+          <hr style={{ marginTop: "50px" }} />
         </section>
 
         <section className={styles.featuredSection}>

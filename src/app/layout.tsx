@@ -5,6 +5,7 @@ import "./globals.css";
 
 import Transition from "@/components/Transition";
 import Navigation from "@/components/Navigation";
+import Footer from "@/components/Footer";
 import { LangProvider } from "@/contexts/Language";
 
 const heathergreen = localFont({
@@ -85,6 +86,7 @@ export default function RootLayout({
           <Transition>
             <Navigation />
             {children}
+            <Footer />
           </Transition>
         </LangProvider>
       </body>

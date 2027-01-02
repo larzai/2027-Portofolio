@@ -14,6 +14,8 @@
     "@rifaldosaputra/lycaxia-popup": "^1.0.2",
     "@supabase/supabase-js": "^2.120.1",
     "framer-motion": "^15.0.2",
+    "gsap": "^3.15.1",
+    "motion": "^15.1.0",
     "next": "16.4.5",
     "ogl": "^1.0.11",
     "react": "19.3.0",
