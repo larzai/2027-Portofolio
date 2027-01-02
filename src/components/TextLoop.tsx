@@ -1,6 +1,8 @@
+
 'use client';
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties, SVGProps } from 'react';
 import { gsap } from 'gsap';
 
 import './styles/TextLoop.css';
@@ -14,16 +16,58 @@ const FADE_STEPS = 8;
 const MAX_FLING = 2600;
 const MAX_BOOST = 1600;
 
+interface TextLoopProps {
+  text?: string;
+  shape?: string;
+  path?: string;
+  speed?: number;
+  direction?: string;
+  separator?: string;
+  curviness?: number;
+  tilt?: number;
+  fontSize?: number;
+  fontWeight?: number;
+  letterSpacing?: number;
+  uppercase?: boolean;
+  color?: string;
+  ribbon?: boolean;
+  ribbonColor?: string;
+  ribbonWidth?: number;
+  edgeFade?: number;
+  pauseOnHover?: boolean;
+  cross?: boolean;
+  crossColor?: string;
+  crossAngle?: number;
+  draggable?: boolean;
+  scrollBoost?: number;
+  outline?: boolean;
+  outlineWidth?: number;
+  className?: string;
+  style?: CSSProperties;
+}
+
+interface Metrics {
+  length: number;
+  reps: number;
+  crossLength: number;
+  crossReps: number;
+}
+
+interface FadeStop {
+  offset: number;
+  opacity: number;
+}
+
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-const smootherstep = t => t * t * t * (t * (t * 6 - 15) + 10);
-const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
-const wrap = (v, length) => ((v % length) + length) % length;
+const smootherstep = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+const wrap = (v: number, length: number) => ((v % length) + length) % length;
 
-const circleRadius = (curviness, ribbonWidth) =>
+const circleRadius = (curviness: number, ribbonWidth: number) =>
   Math.min(90 + Math.max(0, curviness) * 0.95, Math.max(20, CY - Math.max(0, ribbonWidth) / 2 - EDGE_PAD));
 
-const buildPath = (shape, curviness, ribbonWidth, mirrored = false) => {
+const buildPath = (shape: string, curviness: number, ribbonWidth: number, mirrored = false): string => {
   const c = Math.max(0, curviness);
   const room = Math.max(20, CY - Math.max(0, ribbonWidth) / 2 - EDGE_PAD);
   const flip = mirrored ? -1 : 1;
@@ -64,10 +108,10 @@ const buildPath = (shape, curviness, ribbonWidth, mirrored = false) => {
   }
 };
 
-const buildFade = edgeFade => {
+const buildFade = (edgeFade: number): FadeStop[] => {
   const width = Math.min(1, Math.max(0, edgeFade)) * 0.3;
   if (width <= 0) return [];
-  const stops = [];
+  const stops: FadeStop[] = [];
   for (let i = 0; i <= FADE_STEPS; i++) {
     const t = i / FADE_STEPS;
     stops.push({ offset: t * width, opacity: smootherstep(t) });
@@ -79,14 +123,14 @@ const buildFade = edgeFade => {
   return stops;
 };
 
-const parseHex = value => {
+const parseHex = (value: string): number[] | null => {
   const match = /^#?([\da-f]{3}|[\da-f]{6})$/i.exec(String(value || '').trim());
   if (!match) return null;
   const hex = match[1].length === 3 ? match[1].replace(/./g, ch => ch + ch) : match[1];
   return [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
 };
 
-const tint = (color, amount) => {
+const tint = (color: string, amount: number): string => {
   const rgb = parseHex(color);
   if (!rgb) return color;
   return `#${rgb
@@ -98,7 +142,7 @@ const tint = (color, amount) => {
     .join('')}`;
 };
 
-const inkOn = color => {
+const inkOn = (color: string): string => {
   const rgb = parseHex(color);
   if (!rgb) return '#ffffff';
   const [r, g, b] = rgb.map(v => {
@@ -136,19 +180,24 @@ const TextLoop = ({
   outlineWidth = 1.5,
   className = '',
   style = {}
-}) => {
-  const rootRef = useRef(null);
-  const svgRef = useRef(null);
-  const pathRef = useRef(null);
-  const crossPathRef = useRef(null);
-  const measureRef = useRef(null);
-  const headRef = useRef(null);
-  const tailRef = useRef(null);
-  const crossHeadRef = useRef(null);
-  const crossTailRef = useRef(null);
+}: TextLoopProps) => {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const pathRef = useRef<SVGPathElement>(null);
+  const crossPathRef = useRef<SVGPathElement>(null);
+  const measureRef = useRef<SVGTextElement>(null);
+  const headRef = useRef<SVGTextPathElement>(null);
+  const tailRef = useRef<SVGTextPathElement>(null);
+  const crossHeadRef = useRef<SVGTextPathElement>(null);
+  const crossTailRef = useRef<SVGTextPathElement>(null);
   const progressRef = useRef(0);
 
-  const [metrics, setMetrics] = useState({ length: 0, reps: 1, crossLength: 0, crossReps: 1 });
+  const [metrics, setMetrics] = useState<Metrics>({
+    length: 0,
+    reps: 1,
+    crossLength: 0,
+    crossReps: 1
+  });
 
   const rawId = useId();
   const pathId = `text-loop-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -183,7 +232,7 @@ const TextLoop = ({
     return `${base}${gap}`;
   }, [text, separator, uppercase]);
 
-  const textStyle = useMemo(
+  const textStyle = useMemo<CSSProperties>(
     () => ({ fontSize: `${fontSize}px`, fontWeight, letterSpacing: `${letterSpacing}px` }),
     [fontSize, fontWeight, letterSpacing]
   );
@@ -209,8 +258,8 @@ const TextLoop = ({
       }
       if (!length) return;
 
-      const repsFor = total => (unitWidth > 0 ? Math.max(1, Math.round(total / unitWidth)) : 1);
-      const next = { length, reps: repsFor(length), crossLength, crossReps: repsFor(crossLength) };
+      const repsFor = (total: number) => (unitWidth > 0 ? Math.max(1, Math.round(total / unitWidth)) : 1);
+      const next: Metrics = { length, reps: repsFor(length), crossLength, crossReps: repsFor(crossLength) };
       setMetrics(prev =>
         prev.length === next.length &&
         prev.reps === next.reps &&
@@ -271,9 +320,9 @@ const TextLoop = ({
     let scrollVelocity = 0;
     let scrollAt = 0;
     let scrollPos = 0;
-    let scrollSource = null;
+    let scrollSource: EventTarget | null = null;
     let dragging = false;
-    let pointerId = null;
+    let pointerId: number | null = null;
     let lastX = 0;
     let lastY = 0;
     let lastT = 0;
@@ -281,7 +330,7 @@ const TextLoop = ({
     let center = { x: 0, y: 0 };
     let running = false;
 
-    const tick = (_, deltaMs) => {
+    const tick = (_time: number, deltaMs: number) => {
       if (dragging) return;
       const dt = Math.min(0.05, deltaMs / 1000);
       fling *= Math.exp(-dt / 0.55);
@@ -307,19 +356,19 @@ const TextLoop = ({
       gsap.ticker.remove(tick);
     };
 
-    const glide = hovered =>
+    const glide = (hovered: boolean) =>
       gsap.to(hover, {
         scale: hovered ? 0 : 1,
         duration: hovered ? 0.6 : 0.9,
         ease: hovered ? 'power2.out' : 'power2.inOut',
         overwrite: true
       });
-    const onEnter = event => {
+    const onEnter = (event: PointerEvent) => {
       if (event.pointerType !== 'touch') glide(true);
     };
     const onLeave = () => glide(false);
 
-    const onDown = event => {
+    const onDown = (event: PointerEvent) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       dragging = true;
       pointerId = event.pointerId;
@@ -332,10 +381,10 @@ const TextLoop = ({
       center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
       root.style.cursor = 'grabbing';
     };
-    const onMove = event => {
+    const onMove = (event: PointerEvent) => {
       if (!dragging || event.pointerId !== pointerId) return;
       const now = performance.now();
-      let delta;
+      let delta: number;
       if (circular) {
         let turn =
           Math.atan2(event.clientY - center.y, event.clientX - center.x) -
@@ -355,7 +404,7 @@ const TextLoop = ({
       lastY = event.clientY;
       lastT = now;
     };
-    const onUp = event => {
+    const onUp = (event: PointerEvent) => {
       if (!dragging || event.pointerId !== pointerId) return;
       dragging = false;
       pointerId = null;
@@ -365,11 +414,11 @@ const TextLoop = ({
       fling = release - (base * hover.scale + boost);
     };
 
-    const onScroll = event => {
+    const onScroll = (event: Event) => {
       const source = event.target;
       const isPage = source === document || source === document.documentElement || source === document.body;
-      if (!isPage && !(source instanceof Node && source.contains(root))) return;
-      const pos = isPage ? window.scrollY : source.scrollTop;
+      if (!isPage && (!(source instanceof Element) || !source.contains(root))) return;
+      const pos = isPage ? window.scrollY : (source as Element).scrollTop;
       const now = performance.now();
       if (source !== scrollSource || now - scrollAt > 200) {
         scrollSource = source;
@@ -437,7 +486,7 @@ const TextLoop = ({
   const crossText = unit.repeat(metrics.crossReps);
   const fitLength = metrics.length || undefined;
   const crossFit = metrics.crossLength || undefined;
-  const paint = (ink, opacity) =>
+  const paint = (ink: string, opacity: number): SVGProps<SVGTextElement> =>
     outline
       ? {
           fill: 'none',
